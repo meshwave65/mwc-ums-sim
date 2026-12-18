@@ -26,3 +26,77 @@ export function createMintOrder(input: {
     requestedBy: 'GATEWAY',
   }
 }
+
+
+export function createInternalMwnMint(input: {
+  owner: string
+  umsAmount: number
+  mwnAmount: number
+  round: number
+  timestamp: string
+}): { units: import('./types').GatewayMwnUnit[]; event: import('./types').GatewayMwnEvent } {
+  if (!input.owner.trim()) throw new Error('Gateway MINT requires an owner')
+  if (!Number.isFinite(input.umsAmount) || input.umsAmount <= 0) throw new Error('Gateway MINT requires a positive UMS amount')
+  if (!Number.isSafeInteger(input.mwnAmount) || input.mwnAmount <= 0) throw new Error('Gateway MINT requires a positive integer MWN amount')
+  if (!Number.isSafeInteger(input.round) || input.round <= 0) throw new Error('Gateway MINT requires a valid simulation round')
+
+  const operationId = `GATEWAY-MINT-R${input.round}-${globalThis.crypto.randomUUID()}`
+  const unitIds = Array.from({ length: input.mwnAmount }, (_, index) =>
+    `MWN-${globalThis.crypto.randomUUID()}-${String(index + 1).padStart(6, '0')}`,
+  )
+  const unitUmsAmount = input.umsAmount / input.mwnAmount
+  const units = unitIds.map((id) => ({
+    id,
+    originalOwner: input.owner,
+    umsAmount: unitUmsAmount,
+    mintEventId: operationId,
+    createdRound: input.round,
+    createdAt: input.timestamp,
+  }))
+  return {
+    units,
+    event: {
+      id: operationId,
+      type: 'MINT',
+      owner: input.owner,
+      unitIds,
+      mwnAmount: input.mwnAmount,
+      umsAmount: input.umsAmount,
+      round: input.round,
+      timestamp: input.timestamp,
+      reason: 'CONVERSION',
+    },
+  }
+}
+
+export function burnInternalMwn(input: {
+  units: import('./types').GatewayMwnUnit[]
+  owner: string
+  mwnAmount: number
+  round: number
+  timestamp: string
+}): { remainingUnits: import('./types').GatewayMwnUnit[]; event: import('./types').GatewayMwnEvent } {
+  if (!input.owner.trim()) throw new Error('Gateway BURN requires an owner')
+  if (!Number.isSafeInteger(input.mwnAmount) || input.mwnAmount <= 0) throw new Error('Gateway BURN requires a positive integer MWN amount')
+  if (!Number.isSafeInteger(input.round) || input.round <= 0) throw new Error('Gateway BURN requires a valid simulation round')
+  if (input.units.length < input.mwnAmount) throw new Error('Gateway BURN rejected: insufficient internal MWN units')
+
+  const burnedUnits = input.units.slice(0, input.mwnAmount)
+  const remainingUnits = input.units.slice(input.mwnAmount)
+  const unitIds = burnedUnits.map((unit) => unit.id)
+  const operationId = `GATEWAY-BURN-R${input.round}-${globalThis.crypto.randomUUID()}`
+  return {
+    remainingUnits,
+    event: {
+      id: operationId,
+      type: 'BURN',
+      owner: input.owner,
+      unitIds,
+      mwnAmount: burnedUnits.length,
+      umsAmount: burnedUnits.reduce((total, unit) => total + unit.umsAmount, 0),
+      round: input.round,
+      timestamp: input.timestamp,
+      reason: 'RECONVERSION',
+    },
+  }
+}
