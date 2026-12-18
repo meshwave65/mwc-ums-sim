@@ -65,7 +65,6 @@ export async function enqueueEthereumSimTransactions(state: SimulationState): Pr
       chain_name: 'Ethereum_sim · MWN',
       network: 'simulation',
       schema_version: 1,
-      latest_block_number: latestTransaction.round,
       metadata: {
         executor: 'Ethereum_sim',
         order_source: 'Gateway',
