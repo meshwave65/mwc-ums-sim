@@ -75,6 +75,31 @@ export interface SimulationTotals {
   brlVolume: number
 }
 
+export interface GatewayMintOrder {
+  id: string
+  type: 'MINT'
+  owner: string
+  umsAmount: number
+  mwnAmount: number
+  round: number
+  requestedAt: string
+  requestedBy: 'GATEWAY'
+}
+
+export interface EthereumSimTransaction {
+  id: string
+  type: 'MINT'
+  status: 'executed'
+  owner: string
+  umsAmount: number
+  mwnAmount: number
+  round: number
+  requestedAt: string
+  executedAt: string
+  executor: 'Ethereum_sim'
+  requestedBy: 'GATEWAY'
+}
+
 export interface SimulationEvent {
   id: string
   round: number
@@ -128,5 +153,6 @@ export interface SimulationState {
   totals: SimulationTotals
   events: SimulationEvent[]
   history: RoundSnapshot[]
+  ethereumTransactions: EthereumSimTransaction[]
   report: FinalReport | null
 }
