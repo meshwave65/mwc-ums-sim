@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildBlockchain, validateBlockchain, ZERO_HASH } from '../src/simulation/blockchain'
-import { runRounds } from './helpers'
+import { regressionConfig, runRounds } from './helpers'
 
 describe('MWBlockchain observadora', () => {
   it('cria Chain 0, usuários iniciais e exchange a partir do estado real', () => {
@@ -44,6 +44,25 @@ describe('MWBlockchain observadora', () => {
       count: mint?.mwnAmount,
       unitIds: mint?.unitIds,
       details: expect.stringContaining('MINT interno do Gateway'),
+    }))
+  })
+
+  it('registra BURN interno e os identificadores consumidos na MWBlockchain', () => {
+    const config = regressionConfig('gateway-burn-chain')
+    config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
+    const state = runRounds(40, config)
+    const chain = buildBlockchain(state)
+    const burn = state.gatewayMwnEvents.find((event) => event.type === 'BURN')
+    const block = chain.find((item) => item.type === `ROUND_${burn?.round}`)
+
+    expect(burn).toBeDefined()
+    expect(block?.transactions).toContainEqual(expect.objectContaining({
+      id: burn?.id,
+      type: 'GATEWAY_BURN',
+      user: burn?.owner,
+      count: burn?.mwnAmount,
+      unitIds: burn?.unitIds,
+      details: expect.stringContaining('BURN interno do Gateway'),
     }))
   })
 
