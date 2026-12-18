@@ -59,7 +59,7 @@ export function EthereumSimPanel({ state }: Props) {
                 <em>{transaction.type}</em> · {transaction.owner} · {formatNumber(transaction.mwnAmount)} MWN
                 · {formatNumber(transaction.umsAmount)} UMS · {transaction.status} · {transaction.id}
                 {transaction.origin && <small className="mw-origin-reference">
-                  Origem: {transaction.origin.chainId} · bloco {transaction.origin.blockNumber}
+                  Origem: MWBlockchain · {transaction.origin.chainId} · bloco {transaction.origin.blockNumber}
                   <br />Registro: {transaction.origin.transactionId}
                   <br />Hash do bloco: {shortHash(transaction.origin.blockHash)}
                 </small>}
