@@ -188,5 +188,6 @@ export interface SimulationState {
   ethereumTransactions: EthereumSimTransaction[]
   gatewayMwnUnits: GatewayMwnUnit[]
   gatewayMwnEvents: GatewayMwnEvent[]
+  gatewayMwnAvailableIds: string[]
   report: FinalReport | null
 }

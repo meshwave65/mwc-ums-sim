@@ -53,6 +53,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const ethereumTransactions = [...state.ethereumTransactions]
   let gatewayMwnUnits = [...state.gatewayMwnUnits]
   const gatewayMwnEvents = [...state.gatewayMwnEvents]
+  let gatewayMwnAvailableIds = [...(state.gatewayMwnAvailableIds ?? [])]
   const buckets = new Map<string, UsageBucket>()
   const marketAvailableAtStart = market.mwcAvailable
   let mwcReconvertedThisRound = 0
@@ -82,7 +83,6 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
       // Isso evita que a geração e a reconversão se anulem na mesma passagem.
       mwcUsed = Math.min(requiredMwc, Math.max(0, marketAvailableAtStart - mwcReconvertedThisRound))
       if (mwcUsed > 0) {
-        const restoredUms = mwcUsed * config.umsPerMwc
         const burn = burnInternalMwn({
           units: gatewayMwnUnits,
           owner: user.id,
@@ -91,7 +91,9 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
           timestamp,
         })
         gatewayMwnUnits = burn.remainingUnits
+        gatewayMwnAvailableIds.push(...burn.releasedIds)
         gatewayMwnEvents.push(burn.event)
+        const restoredUms = mwcUsed * config.umsPerMwc
         availableCapacity += restoredUms
         market.mwcAvailable -= mwcUsed
         market.mwcReconverted += mwcUsed
@@ -153,8 +155,10 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         mwnAmount: conversionBlocks,
         round: nextRound,
         timestamp,
+        reusableIds: gatewayMwnAvailableIds,
       })
       gatewayMwnUnits.push(...mint.units)
+      gatewayMwnAvailableIds = mint.availableIds
       gatewayMwnEvents.push(mint.event)
 
       user.ums -= convertedUms
@@ -192,6 +196,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     ethereumTransactions,
     gatewayMwnUnits,
     gatewayMwnEvents,
+    gatewayMwnAvailableIds,
     report: null,
   }
   addRoundEvent(nextState.events, nextRound, 'info', 'RODADA ENCERRADA', `Rodada ${String(nextRound).padStart(3, '0')} concluída: ${totals.umsGenerated.toLocaleString('pt-BR')} UMS reconhecidas no acumulado.`)

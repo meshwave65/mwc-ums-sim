@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createDefaultConfig, createInitialState } from '../src/simulation/defaults'
 import { runRound } from '../src/simulation/engine'
+import { burnInternalMwn, createInternalMwnMint } from '../src/simulation/gateway'
 import { economicProjection, regressionConfig, runRounds } from './helpers'
 import expectedRound10 from './fixtures/expected-round-10.json'
 
@@ -21,6 +22,7 @@ describe('contrato inicial do simulador', () => {
     expect(state.machineAnchor).toMatch(/^[A-F0-9]{64}$/)
     expect(state.gatewayMwnUnits).toEqual([])
     expect(state.gatewayMwnEvents).toEqual([])
+    expect(state.gatewayMwnAvailableIds).toEqual([])
   })
 })
 
@@ -36,7 +38,6 @@ describe('regressão determinística do motor', () => {
     expect(economicProjection(runRounds(10))).toEqual(expectedRound10)
   })
 
-
   it('mantém UMS → MWN como MINT interno no Gateway, sem emissão na Ethereum_sim', () => {
     const state = runRounds(10)
     const internalMints = state.gatewayMwnEvents.filter((event) => event.type === 'MINT')
@@ -48,6 +49,83 @@ describe('regressão determinística do motor', () => {
     expect(state.gatewayMwnUnits).toHaveLength(state.market.mwcAvailable)
     expect(new Set(state.gatewayMwnUnits.map((unit) => unit.id)).size).toBe(state.gatewayMwnUnits.length)
     expect(internalMints.every((event) => event.unitIds.length === event.mwnAmount)).toBe(true)
+  })
+
+  it('libera o identificador no BURN e reutiliza-o no próximo pacote', () => {
+    const firstMint = createInternalMwnMint({
+      owner: 'USER-01',
+      umsAmount: 2000,
+      mwnAmount: 2,
+      round: 1,
+      timestamp: '2026-12-18T12:00:00.000Z',
+    })
+    const burn = burnInternalMwn({
+      units: firstMint.units,
+      owner: 'USER-01',
+      mwnAmount: 1,
+      round: 2,
+      timestamp: '2026-12-18T12:01:00.000Z',
+    })
+    const secondMint = createInternalMwnMint({
+      owner: 'USER-02',
+      umsAmount: 1000,
+      mwnAmount: 1,
+      round: 3,
+      timestamp: '2026-12-18T12:02:00.000Z',
+      reusableIds: burn.releasedIds,
+    })
+
+    expect(burn.releasedIds).toEqual([firstMint.units[0].id])
+    expect(secondMint.units[0].id).toBe(firstMint.units[0].id)
+    expect(secondMint.units[0].mintEventId).not.toBe(firstMint.units[0].mintEventId)
+    expect(secondMint.availableIds).toEqual([])
+    expect(burn.remainingUnits.map((unit) => unit.id)).not.toContain(secondMint.units[0].id)
+  })
+
+  it('mantém o ciclo dos identificadores consistente durante reconversões e novas emissões', () => {
+    const config = regressionConfig('reconversion-counter')
+    config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
+    let state = runRounds(0, config)
+    for (let index = 0; index < 40; index += 1) {
+      const previousCount = state.market.reconversionCount
+      const previousMwcReconverted = state.market.mwcReconverted
+      const previousBurnCount = state.gatewayMwnEvents.filter((event) => event.type === 'BURN').length
+      state = runRound(state, config)
+      const reconversionsThisRound = state.users.filter((user) => user.lastMwcUsed > 0).length
+      expect(state.market.reconversionCount - previousCount).toBe(reconversionsThisRound)
+      expect(state.market.mwcReconverted).toBe(state.users.reduce((total, user) => total + user.mwcUsed, 0))
+      expect(state.market.brlReconverted).toBe(state.market.mwcReconverted * config.brlPerMwc)
+      const burns = state.gatewayMwnEvents.filter((event) => event.type === 'BURN')
+      const newBurns = burns.slice(previousBurnCount)
+      expect(newBurns).toHaveLength(reconversionsThisRound)
+      expect(newBurns.reduce((total, event) => total + event.mwnAmount, 0)).toBe(state.market.mwcReconverted - previousMwcReconverted)
+      expect(state.gatewayMwnUnits).toHaveLength(state.market.mwcAvailable)
+      expect(state.ethereumTransactions).toHaveLength(0)
+    }
+    expect(state.market.mwcGenerated).toBeGreaterThan(0)
+    expect(state.market.reconversionCount).toBeGreaterThan(0)
+
+    const activeIds = new Set<string>()
+    const releasedIds = new Set<string>()
+    for (const event of state.gatewayMwnEvents) {
+      if (event.type === 'MINT') {
+        for (const id of event.unitIds) {
+          expect(activeIds.has(id)).toBe(false)
+          activeIds.add(id)
+          releasedIds.delete(id)
+        }
+      } else {
+        for (const id of event.unitIds) {
+          expect(activeIds.has(id)).toBe(true)
+          activeIds.delete(id)
+          releasedIds.add(id)
+        }
+      }
+    }
+
+    expect([...activeIds].sort()).toEqual(state.gatewayMwnUnits.map((unit) => unit.id).sort())
+    expect([...releasedIds].sort()).toEqual(state.gatewayMwnAvailableIds.slice().sort())
+    expect([...activeIds].some((id) => releasedIds.has(id))).toBe(false)
   })
 
   it('conta uma operação por evento de reconversão, independentemente da quantidade de MWN', () => {
@@ -72,19 +150,6 @@ describe('regressão determinística do motor', () => {
     }
     expect(state.market.mwcGenerated).toBeGreaterThan(0)
     expect(state.market.reconversionCount).toBeGreaterThan(0)
-
-    const mintedIds = state.gatewayMwnEvents
-      .filter((event) => event.type === 'MINT')
-      .flatMap((event) => event.unitIds)
-    const burnedIds = state.gatewayMwnEvents
-      .filter((event) => event.type === 'BURN')
-      .flatMap((event) => event.unitIds)
-    const activeIds = state.gatewayMwnUnits.map((unit) => unit.id)
-
-    expect(new Set(mintedIds).size).toBe(mintedIds.length)
-    expect(new Set(burnedIds).size).toBe(burnedIds.length)
-    expect(burnedIds.every((id) => mintedIds.includes(id))).toBe(true)
-    expect(mintedIds.filter((id) => !burnedIds.includes(id)).sort()).toEqual(activeIds.sort())
   })
 
   it('avança uma rodada sem perder usuários ou produzir saldo negativo', () => {
