@@ -49,10 +49,9 @@ describe('regressão determinística do motor', () => {
     let state = runRounds(0)
     for (let index = 0; index < 10; index += 1) {
       const previousCount = state.market.reconversionCount
-      const previousEvents = state.events.length
       state = runRound(state, regressionConfig())
-      const newReconversionEvents = state.events.slice(previousEvents).filter((event) => event.label === 'RECONVERSÃO').length
-      expect(state.market.reconversionCount - previousCount).toBe(newReconversionEvents)
+      const reconversionsThisRound = state.users.filter((user) => user.lastMwcUsed > 0).length
+      expect(state.market.reconversionCount - previousCount).toBe(reconversionsThisRound)
     }
     expect(state.market.reconversionCount).toBeGreaterThan(0)
   })
