@@ -1,4 +1,4 @@
-import type { RoundSnapshot, SimulationState, UserState } from './types'
+import type { EthereumSimTransaction, RoundSnapshot, SimulationState, UserState } from './types'
 
 export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'MWC_ISSUANCE' | 'MWC_RECONVERSION'
 
@@ -63,18 +63,26 @@ function createBlock(index: number, type: string, timestamp: string, previousHas
   const data = { index, type, timestamp, chain: 'MWBlockchain' as const, version: '0.1' as const, ...(machineAnchor ? { machine_anchor: machineAnchor } : {}), previous_hash: previousHash, transactions, validator, nonce: 0, ...(subject ? { subject } : {}), ...(state ? { state } : {}) }
   return { ...data, hash: hashBlock(data) }
 }
-function diff(current: UserState, previous?: UserState): { service: number; pouw: number; issuance: number; reconversion: number } {
-  return { service: current.servicesExecuted - (previous?.servicesExecuted ?? 0), pouw: current.validated - (previous?.validated ?? 0), issuance: current.mwcCreated - (previous?.mwcCreated ?? 0), reconversion: current.mwcUsed - (previous?.mwcUsed ?? 0) }
+function diff(current: UserState, previous?: UserState): { service: number; pouw: number; reconversion: number } {
+  return { service: current.servicesExecuted - (previous?.servicesExecuted ?? 0), pouw: current.validated - (previous?.validated ?? 0), reconversion: current.mwcUsed - (previous?.mwcUsed ?? 0) }
 }
-function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | undefined): BlockchainTransaction[] {
+function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | undefined, mintTransactions: EthereumSimTransaction[]): BlockchainTransaction[] {
   const transactions: BlockchainTransaction[] = []
   snapshot.users.forEach((user) => {
     const prior = previous?.users.find((item) => item.id === user.id)
     const changes = diff(user, prior)
     if (changes.service > 0) transactions.push({ id: `TX-${snapshot.round}-SERVICE-${user.id}`, type: 'SERVICE', user: user.id, count: changes.service, details: `${changes.service} operações de serviços executadas pelo simulador` })
     if (changes.pouw > 0) transactions.push({ id: `TX-${snapshot.round}-POUW-${user.id}`, type: 'POUW', user: user.id, count: changes.pouw, details: `${changes.pouw} UMS reconhecidas pelo PoUW do simulador` })
-    if (changes.issuance > 0) transactions.push({ id: `TX-${snapshot.round}-ISSUANCE-${user.id}`, type: 'MWC_ISSUANCE', user: user.id, count: changes.issuance, details: `${changes.issuance} MWC criados por conversão real` })
     if (changes.reconversion > 0) transactions.push({ id: `TX-${snapshot.round}-RECONVERSION-${user.id}`, type: 'MWC_RECONVERSION', user: user.id, count: changes.reconversion, details: `${changes.reconversion} MWC reconvertidos pelo mercado` })
+  })
+  mintTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
+    transactions.push({
+      id: transaction.id,
+      type: 'MWC_ISSUANCE',
+      user: transaction.owner,
+      count: transaction.mwnAmount,
+      details: `${transaction.mwnAmount} MWN emitidos pelo Ethereum_sim a partir de ${transaction.umsAmount} UMS; ordem originada no Gateway`,
+    })
   })
   return transactions
 }
@@ -105,7 +113,7 @@ export function buildBlockchain(state: SimulationState): BlockchainBlock[] {
   blocks.push(createBlock(exchangeIndex, 'EXCHANGE_INIT', initial.timestamp, blocks[blocks.length - 1].hash, [], 'SYSTEM', undefined, 'EXCHANGE', { mwcAvailable: initial.market.mwcAvailable, reconversions: initial.market.mwcReconverted, brl: initial.market.brlVolume }))
   snapshots.slice(1).forEach((snapshot, roundIndex) => {
     const previous = snapshots[roundIndex]
-    const transactions = roundTransactions(snapshot, previous)
+    const transactions = roundTransactions(snapshot, previous, state.ethereumTransactions ?? [])
     blocks.push(createBlock(exchangeIndex + roundIndex + 1, `ROUND_${snapshot.round}`, snapshot.timestamp, blocks[blocks.length - 1].hash, transactions, VALIDATORS[roundIndex % VALIDATORS.length]))
   })
   return blocks
