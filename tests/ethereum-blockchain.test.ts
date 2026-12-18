@@ -1,8 +1,19 @@
 import { describe, expect, it } from 'vitest'
-import { buildEthereumSimChain, validateEthereumSimChain } from '../src/simulation/ethereumBlockchain'
+import { buildEthereumSimChain, validateEthereumSimChain, type EthereumSimBlock } from '../src/simulation/ethereumBlockchain'
 import { ETHEREUM_SIM_CHAIN_ID } from '../src/simulation/ethereumSim'
-import { buildBlockchain } from '../src/simulation/blockchain'
+import { buildBlockchain, sha256 } from '../src/simulation/blockchain'
 import { runRounds } from './helpers'
+
+function rehashEthereumChain(blocks: EthereumSimBlock[]): EthereumSimBlock[] {
+  const rehashed: EthereumSimBlock[] = []
+  for (const block of blocks) {
+    const previousHash = rehashed.length === 0 ? block.previous_hash : rehashed[rehashed.length - 1].hash
+    const { hash: _oldHash, ...originalData } = block
+    const data = { ...originalData, previous_hash: previousHash }
+    rehashed.push({ ...data, hash: sha256(JSON.stringify(data)) })
+  }
+  return rehashed
+}
 
 describe('Ethereum_sim · cadeia independente', () => {
   it('cria Genesis e blocos com as emissões MINT executadas', () => {
@@ -42,14 +53,34 @@ describe('Ethereum_sim · cadeia independente', () => {
     })
   })
 
-  it('rejeita referência de origem divergente na MWBlockchain', () => {
+  it('detecta divergência na referência de origem mesmo com a cadeia Ethereum_sim íntegra', () => {
     const state = runRounds(10)
     const chain = buildEthereumSimChain(state)
-    const alteredSource = buildBlockchain(runRounds(0))
-    const result = validateEthereumSimChain(chain, alteredSource)
+    const sourceBlocks = buildBlockchain(state)
+    let changedOrigin = false
+
+    const altered = chain.map((block) => ({
+      ...block,
+      transactions: block.transactions.map((transaction) => {
+        if (changedOrigin || !transaction.origin) return transaction
+        changedOrigin = true
+        return {
+          ...transaction,
+          origin: { ...transaction.origin, blockHash: '0'.repeat(64) },
+        }
+      }),
+    }))
+
+    expect(changedOrigin).toBe(true)
+    const internallyValidAlteredChain = rehashEthereumChain(altered)
+    expect(validateEthereumSimChain(internallyValidAlteredChain).valid).toBe(true)
+
+    const result = validateEthereumSimChain(internallyValidAlteredChain, sourceBlocks)
     expect(result.valid).toBe(false)
+    expect(result.message).toContain('CROSS-CHAIN INVALID')
     expect(result.message).toContain('referência de origem não confere')
   })
+
   it('mantém apenas o Genesis quando ainda não houve emissão', () => {
     const chain = buildEthereumSimChain(runRounds(0))
     expect(chain).toHaveLength(1)
