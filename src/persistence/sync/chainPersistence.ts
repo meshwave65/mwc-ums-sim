@@ -110,7 +110,7 @@ export async function enqueueEthereumSimTransactions(state: SimulationState): Pr
       recipient: transaction.owner,
       amount: transaction.mwnAmount,
       status: transaction.status,
-      payload: transaction,
+      payload: { ...transaction, block_number: block.number, block_hash: block.hash },
     },
   }))))
 }
