@@ -42,3 +42,6 @@
 .mw-actions .button { width: 100%; }
 @media (max-width: 1120px) { .mw-chain-layout { grid-template-columns: 1fr; } }
 @media (max-width: 480px) { .mw-explorer-panel, .mw-status-panel { padding: 17px 14px; } .mw-detail-grid { grid-template-columns: 1fr; } }
+
+.mw-origin-reference { display: block; margin-top: 7px; color: var(--subtle); font-family: 'DM Mono', monospace; font-size: 8px; line-height: 1.6; overflow-wrap: anywhere; }
+.mw-origin-reference.is-missing { color: var(--coral); }
