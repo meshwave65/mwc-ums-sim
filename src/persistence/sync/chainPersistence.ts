@@ -53,9 +53,10 @@ export async function enqueueBlockchainState(state: SimulationState): Promise<vo
 
 
 export async function enqueueEthereumSimTransactions(state: SimulationState): Promise<void> {
-  if (!supabasePersistenceAvailable || state.ethereumTransactions.length === 0) return
+  if (!supabasePersistenceAvailable) return
 
-  const latestTransaction = state.ethereumTransactions[state.ethereumTransactions.length - 1]
+  const blocks = buildEthereumSimChain(state)
+  const latestBlock = blocks[blocks.length - 1]
   await syncQueue.enqueue({
     id: `metadata:${ETHEREUM_SIM_CHAIN_ID}`,
     operation: 'upsert_metadata',
@@ -65,22 +66,43 @@ export async function enqueueEthereumSimTransactions(state: SimulationState): Pr
       chain_name: 'Ethereum_sim · MWN',
       network: 'simulation',
       schema_version: 1,
+      genesis_hash: blocks[0].hash,
+      latest_block_number: latestBlock.number,
+      latest_block_hash: latestBlock.hash,
       metadata: {
         executor: 'Ethereum_sim',
         order_source: 'Gateway',
         simulator: 'mwc-ums-sim',
-        latest_round: latestTransaction.round,
+        latest_round: state.round,
       },
     },
   })
 
-  await Promise.all(state.ethereumTransactions.map((transaction, transactionIndex) => syncQueue.enqueue({
+  await Promise.all(blocks.map((block) => syncQueue.enqueue({
+    id: `block:${ETHEREUM_SIM_CHAIN_ID}:${block.number}`,
+    operation: 'upsert_block',
+    chainId: ETHEREUM_SIM_CHAIN_ID,
+    payload: {
+      chain_id: ETHEREUM_SIM_CHAIN_ID,
+      block_number: block.number,
+      block_hash: block.hash,
+      previous_hash: block.previous_hash,
+      block_timestamp: block.timestamp,
+      nonce: 0,
+      difficulty: null,
+      payload: block,
+    },
+  })))
+
+  await Promise.all(blocks.flatMap((block) => block.transactions.map((transaction, transactionIndex) => syncQueue.enqueue({
     id: `transaction:${ETHEREUM_SIM_CHAIN_ID}:${transaction.id}`,
     operation: 'upsert_transaction',
     chainId: ETHEREUM_SIM_CHAIN_ID,
     payload: {
       chain_id: ETHEREUM_SIM_CHAIN_ID,
       block_id: null,
+      block_number: block.number,
+      block_hash: block.hash,
       transaction_hash: transaction.id,
       transaction_index: transactionIndex,
       transaction_type: transaction.type,
@@ -90,7 +112,7 @@ export async function enqueueEthereumSimTransactions(state: SimulationState): Pr
       status: transaction.status,
       payload: transaction,
     },
-  })))
+  }))))
 }
 
 async function enqueueBlock(block: BlockchainBlock): Promise<void> {
