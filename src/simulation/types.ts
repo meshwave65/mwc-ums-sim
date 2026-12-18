@@ -59,6 +59,7 @@ export interface MarketState {
   mwcAvailable: number
   mwcGenerated: number
   mwcReconverted: number
+  reconversionCount: number
   brlReference: number
   brlVolume: number
 }

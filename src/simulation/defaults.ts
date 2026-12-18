@@ -60,7 +60,7 @@ export function createInitialUser(id: string, profile: number, initialUms: numbe
 }
 
 export function createInitialMarket(): MarketState {
-  return { mwcAvailable: 0, mwcGenerated: 0, mwcReconverted: 0, brlReference: 0, brlVolume: 0 }
+  return { mwcAvailable: 0, mwcGenerated: 0, mwcReconverted: 0, reconversionCount: 0, brlReference: 0, brlVolume: 0 }
 }
 
 export function createInitialTotals(): SimulationTotals {

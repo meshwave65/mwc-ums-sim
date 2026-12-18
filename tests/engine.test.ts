@@ -45,6 +45,18 @@ describe('regressão determinística do motor', () => {
     expect(mintedMwn).toBe(state.totals.mwcGenerated)
   })
 
+  it('conta uma operação por evento de reconversão, independentemente da quantidade de MWN', () => {
+    let state = runRounds(0)
+    for (let index = 0; index < 10; index += 1) {
+      const previousCount = state.market.reconversionCount
+      const previousEvents = state.events.length
+      state = runRound(state, regressionConfig())
+      const newReconversionEvents = state.events.slice(previousEvents).filter((event) => event.label === 'RECONVERSÃO').length
+      expect(state.market.reconversionCount - previousCount).toBe(newReconversionEvents)
+    }
+    expect(state.market.reconversionCount).toBeGreaterThan(0)
+  })
+
   it('avança uma rodada sem perder usuários ou produzir saldo negativo', () => {
     const config = regressionConfig()
     const initial = createInitialState(config)
