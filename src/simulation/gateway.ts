@@ -88,14 +88,10 @@ export function burnInternalMwn(input: {
   if (!Number.isSafeInteger(input.mwnAmount) || input.mwnAmount <= 0) throw new Error('Gateway BURN requires a positive integer MWN amount')
   if (!Number.isSafeInteger(input.round) || input.round <= 0) throw new Error('Gateway BURN requires a valid simulation round')
 
-  const ownedUnits = input.units.filter((unit) => unit.originalOwner === input.owner)
-  if (ownedUnits.length < input.mwnAmount) {
-    throw new Error('Gateway BURN rejected: insufficient MWN units owned by requester')
-  }
+  if (input.units.length < input.mwnAmount) throw new Error('Gateway BURN rejected: insufficient internal MWN units')
 
-  const burnedUnits = ownedUnits.slice(0, input.mwnAmount)
-  const burnedIds = new Set(burnedUnits.map((unit) => unit.id))
-  const remainingUnits = input.units.filter((unit) => !burnedIds.has(unit.id))
+  const burnedUnits = input.units.slice(0, input.mwnAmount)
+  const remainingUnits = input.units.slice(input.mwnAmount)
   const unitIds = burnedUnits.map((unit) => unit.id)
   const operationId = `GATEWAY-BURN-R${input.round}-${globalThis.crypto.randomUUID()}`
   return {
