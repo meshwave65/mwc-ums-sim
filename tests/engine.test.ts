@@ -51,6 +51,7 @@ describe('regressão determinística do motor', () => {
     let state = runRounds(0, config)
     for (let index = 0; index < 40; index += 1) {
       const previousCount = state.market.reconversionCount
+      const previousMwcReconverted = state.market.mwcReconverted
       const previousMintCount = state.ethereumTransactions.length
       state = runRound(state, config)
       const reconversionsThisRound = state.users.filter((user) => user.lastMwcUsed > 0).length
@@ -59,7 +60,7 @@ describe('regressão determinística do motor', () => {
       expect(state.market.brlReconverted).toBe(state.market.mwcReconverted * config.brlPerMwc)
       if (state.ethereumTransactions.length > previousMintCount && reconversionsThisRound === 0) {
         expect(state.market.reconversionCount).toBe(previousCount)
-        expect(state.market.mwcReconverted).toBe(state.history[state.history.length - 1].market.mwcReconverted)
+        expect(state.market.mwcReconverted).toBe(previousMwcReconverted)
       }
     }
     expect(state.market.mwcGenerated).toBeGreaterThan(0)
