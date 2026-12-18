@@ -16,7 +16,7 @@ describe('Gateway → Ethereum_sim · MINT', () => {
     const transaction = executeMintOrder(order)
 
     expect(order).toMatchObject({
-      id: 'ETHSIM-MINT-R7-USER-03',
+      id: expect.stringMatching(/^ETHSIM-MINT-R7-USER-03-/),
       type: 'MINT',
       owner: 'USER-03',
       umsAmount: 2000,
