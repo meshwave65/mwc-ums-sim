@@ -40,9 +40,10 @@ export function createInternalMwnMint(input: {
   if (!Number.isSafeInteger(input.mwnAmount) || input.mwnAmount <= 0) throw new Error('Gateway MINT requires a positive integer MWN amount')
   if (!Number.isSafeInteger(input.round) || input.round <= 0) throw new Error('Gateway MINT requires a valid simulation round')
 
-  const operationId = `GATEWAY-MINT-R${input.round}-${globalThis.crypto.randomUUID()}`
+  const batchId = globalThis.crypto.randomUUID()
+  const operationId = `GATEWAY-MINT-R${input.round}-${batchId}`
   const unitIds = Array.from({ length: input.mwnAmount }, (_, index) =>
-    `MWN-${globalThis.crypto.randomUUID()}-${String(index + 1).padStart(6, '0')}`,
+    `MWN-${batchId}-${String(index + 1).padStart(6, '0')}`,
   )
   const unitUmsAmount = input.umsAmount / input.mwnAmount
   const units = unitIds.map((id) => ({
