@@ -29,21 +29,21 @@ describe('MWBlockchain observadora', () => {
     expect(validateBlockchain(chain)).toEqual({ valid: true, message: 'CHAIN VALID · integridade verificada desde Chain 0' })
   })
 
-  it('registra a ordem MINT do Gateway na MWBlockchain e mantém a execução na Ethereum_sim', () => {
+  it('registra o MINT interno do Gateway e os identificadores das MWN na MWBlockchain', () => {
     const state = runRounds(10)
     const chain = buildBlockchain(state)
-    const mint = state.ethereumTransactions[0]
-    const block = chain.find((item) => item.type === `ROUND_${mint.round}`)
+    const mint = state.gatewayMwnEvents.find((event) => event.type === 'MINT')
+    const block = chain.find((item) => item.type === `ROUND_${mint?.round}`)
 
     expect(mint).toBeDefined()
-    expect(mint.executor).toBe('Ethereum_sim')
-    expect(mint.status).toBe('executed')
+    expect(state.ethereumTransactions).toHaveLength(0)
     expect(block?.transactions).toContainEqual(expect.objectContaining({
-      id: `${mint.id}:GATEWAY-ORDER`,
-      type: 'GATEWAY_MINT_ORDER',
-      user: mint.owner,
-      count: mint.mwnAmount,
-      details: expect.stringContaining('execução registrada separadamente na Ethereum_sim'),
+      id: mint?.id,
+      type: 'GATEWAY_MINT',
+      user: mint?.owner,
+      count: mint?.mwnAmount,
+      unitIds: mint?.unitIds,
+      details: expect.stringContaining('MINT interno do Gateway'),
     }))
   })
 
