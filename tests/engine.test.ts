@@ -16,7 +16,7 @@ describe('contrato inicial do simulador', () => {
       'USER-06', 'USER-07', 'USER-08', 'USER-09', 'USER-10',
     ])
     expect(state.users.every((user) => user.ums === 10_000 && user.brl === 0)).toBe(true)
-    expect(state.market).toEqual({ mwcAvailable: 0, mwcGenerated: 0, mwcReconverted: 0, brlReference: 0, brlVolume: 0 })
+    expect(state.market).toEqual({ mwcAvailable: 0, mwcGenerated: 0, mwcReconverted: 0, reconversionCount: 0, brlReference: 0, brlVolume: 0 })
     expect(state.totals).toEqual({ servicesRequested: 0, servicesExecuted: 0, servicesUnmet: 0, umsGenerated: 0, umsUsed: 0, umsRejected: 0, mwcGenerated: 0, mwcReconverted: 0, brlVolume: 0 })
     expect(state.machineAnchor).toMatch(/^[A-F0-9]{64}$/)
   })
@@ -46,13 +46,20 @@ describe('regressão determinística do motor', () => {
   })
 
   it('conta uma operação por evento de reconversão, independentemente da quantidade de MWN', () => {
-    let state = runRounds(0)
-    for (let index = 0; index < 10; index += 1) {
+    const config = regressionConfig('reconversion-counter')
+    config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
+    let state = runRounds(0, config)
+    for (let index = 0; index < 40; index += 1) {
       const previousCount = state.market.reconversionCount
-      state = runRound(state, regressionConfig())
+      const previousMintCount = state.ethereumTransactions.length
+      state = runRound(state, config)
       const reconversionsThisRound = state.users.filter((user) => user.lastMwcUsed > 0).length
       expect(state.market.reconversionCount - previousCount).toBe(reconversionsThisRound)
+      if (state.ethereumTransactions.length > previousMintCount && reconversionsThisRound === 0) {
+        expect(state.market.reconversionCount).toBe(previousCount)
+      }
     }
+    expect(state.market.mwcGenerated).toBeGreaterThan(0)
     expect(state.market.reconversionCount).toBeGreaterThan(0)
   })
 
