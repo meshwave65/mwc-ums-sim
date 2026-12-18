@@ -36,12 +36,20 @@ describe('Ethereum_sim · cadeia independente', () => {
       })
     })
     expect(chain.slice(1).every((block) => block.type === 'MINT_BATCH')).toBe(true)
-    expect(validateEthereumSimChain(chain)).toEqual({
+    expect(validateEthereumSimChain(chain, gatewayBlocks)).toEqual({
       valid: true,
-      message: 'CHAIN VALID · integridade verificada desde o Genesis',
+      message: 'CHAIN VALID · hashes e referências cruzadas verificadas nas duas cadeias',
     })
   })
 
+  it('rejeita referência de origem divergente na MWBlockchain', () => {
+    const state = runRounds(10)
+    const chain = buildEthereumSimChain(state)
+    const alteredSource = buildBlockchain(runRounds(0))
+    const result = validateEthereumSimChain(chain, alteredSource)
+    expect(result.valid).toBe(false)
+    expect(result.message).toContain('referência de origem não confere')
+  })
   it('mantém apenas o Genesis quando ainda não houve emissão', () => {
     const chain = buildEthereumSimChain(runRounds(0))
     expect(chain).toHaveLength(1)
