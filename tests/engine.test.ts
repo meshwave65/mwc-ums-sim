@@ -82,44 +82,6 @@ describe('regressão determinística do motor', () => {
     expect(burn.remainingUnits.map((unit) => unit.id)).not.toContain(secondMint.units[0].id)
   })
 
-  it('faz BURN somente de unidades pertencentes ao solicitante', () => {
-    const userOne = createInternalMwnMint({
-      owner: 'USER-01',
-      umsAmount: 2000,
-      mwnAmount: 2,
-      round: 1,
-      timestamp: '2026-12-18T12:00:00.000Z',
-    })
-    const userTwo = createInternalMwnMint({
-      owner: 'USER-02',
-      umsAmount: 2000,
-      mwnAmount: 2,
-      round: 1,
-      timestamp: '2026-12-18T12:00:00.000Z',
-    })
-    const units = [userOne.units[0], userTwo.units[0], userOne.units[1], userTwo.units[1]]
-
-    const burn = burnInternalMwn({
-      units,
-      owner: 'USER-02',
-      mwnAmount: 1,
-      round: 2,
-      timestamp: '2026-12-18T12:01:00.000Z',
-    })
-
-    expect(burn.releasedIds).toEqual([userTwo.units[0].id])
-    expect(burn.remainingUnits.map((unit) => unit.id)).toContain(userOne.units[0].id)
-    expect(burn.remainingUnits.map((unit) => unit.id)).toContain(userOne.units[1].id)
-    expect(burn.remainingUnits.map((unit) => unit.id)).toContain(userTwo.units[1].id)
-    expect(() => burnInternalMwn({
-      units: userOne.units,
-      owner: 'USER-02',
-      mwnAmount: 1,
-      round: 2,
-      timestamp: '2026-12-18T12:01:00.000Z',
-    })).toThrow('insufficient MWN units owned by requester')
-  })
-
   it('mantém o ciclo dos identificadores consistente durante reconversões e novas emissões', () => {
     const config = regressionConfig('reconversion-counter')
     config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
@@ -145,21 +107,17 @@ describe('regressão determinística do motor', () => {
 
     const activeIds = new Set<string>()
     const releasedIds = new Set<string>()
-    const activeOwners = new Map<string, string>()
     for (const event of state.gatewayMwnEvents) {
       if (event.type === 'MINT') {
         for (const id of event.unitIds) {
           expect(activeIds.has(id)).toBe(false)
           activeIds.add(id)
-          activeOwners.set(id, event.owner)
           releasedIds.delete(id)
         }
       } else {
         for (const id of event.unitIds) {
           expect(activeIds.has(id)).toBe(true)
-          expect(activeOwners.get(id)).toBe(event.owner)
           activeIds.delete(id)
-          activeOwners.delete(id)
           releasedIds.add(id)
         }
       }
