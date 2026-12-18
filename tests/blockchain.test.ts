@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildBlockchain, validateBlockchain, ZERO_HASH } from '../src/simulation/blockchain'
-import { runRounds } from './helpers'
+import { regressionConfig, runRounds } from './helpers'
 
 describe('MWBlockchain observadora', () => {
   it('cria Chain 0, usuários iniciais e exchange a partir do estado real', () => {
@@ -29,21 +29,40 @@ describe('MWBlockchain observadora', () => {
     expect(validateBlockchain(chain)).toEqual({ valid: true, message: 'CHAIN VALID · integridade verificada desde Chain 0' })
   })
 
-  it('registra a ordem MINT do Gateway na MWBlockchain e mantém a execução na Ethereum_sim', () => {
+  it('registra o MINT interno do Gateway e os identificadores das MWN na MWBlockchain', () => {
     const state = runRounds(10)
     const chain = buildBlockchain(state)
-    const mint = state.ethereumTransactions[0]
-    const block = chain.find((item) => item.type === `ROUND_${mint.round}`)
+    const mint = state.gatewayMwnEvents.find((event) => event.type === 'MINT')
+    const block = chain.find((item) => item.type === `ROUND_${mint?.round}`)
 
     expect(mint).toBeDefined()
-    expect(mint.executor).toBe('Ethereum_sim')
-    expect(mint.status).toBe('executed')
+    expect(state.ethereumTransactions).toHaveLength(0)
     expect(block?.transactions).toContainEqual(expect.objectContaining({
-      id: `${mint.id}:GATEWAY-ORDER`,
-      type: 'GATEWAY_MINT_ORDER',
-      user: mint.owner,
-      count: mint.mwnAmount,
-      details: expect.stringContaining('execução registrada separadamente na Ethereum_sim'),
+      id: mint?.id,
+      type: 'GATEWAY_MINT',
+      user: mint?.owner,
+      count: mint?.mwnAmount,
+      unitIds: mint?.unitIds,
+      details: expect.stringContaining('MINT interno do Gateway'),
+    }))
+  })
+
+  it('registra BURN interno e os identificadores consumidos na MWBlockchain', () => {
+    const config = regressionConfig('gateway-burn-chain')
+    config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
+    const state = runRounds(40, config)
+    const chain = buildBlockchain(state)
+    const burn = state.gatewayMwnEvents.find((event) => event.type === 'BURN')
+    const block = chain.find((item) => item.type === `ROUND_${burn?.round}`)
+
+    expect(burn).toBeDefined()
+    expect(block?.transactions).toContainEqual(expect.objectContaining({
+      id: burn?.id,
+      type: 'GATEWAY_BURN',
+      user: burn?.owner,
+      count: burn?.mwnAmount,
+      unitIds: burn?.unitIds,
+      details: expect.stringContaining('BURN interno do Gateway'),
     }))
   })
 

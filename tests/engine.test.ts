@@ -19,6 +19,8 @@ describe('contrato inicial do simulador', () => {
     expect(state.market).toEqual({ mwcAvailable: 0, mwcGenerated: 0, mwcReconverted: 0, reconversionCount: 0, brlReference: 0, brlGenerated: 0, brlReconverted: 0, brlVolume: 0 })
     expect(state.totals).toEqual({ servicesRequested: 0, servicesExecuted: 0, servicesUnmet: 0, umsGenerated: 0, umsUsed: 0, umsRejected: 0, mwcGenerated: 0, mwcReconverted: 0, brlVolume: 0 })
     expect(state.machineAnchor).toMatch(/^[A-F0-9]{64}$/)
+    expect(state.gatewayMwnUnits).toEqual([])
+    expect(state.gatewayMwnEvents).toEqual([])
   })
 })
 
@@ -35,14 +37,17 @@ describe('regressão determinística do motor', () => {
   })
 
 
-  it('encaminha cada MINT do motor ao Ethereum_sim sem alterar o resultado econômico', () => {
+  it('mantém UMS → MWN como MINT interno no Gateway, sem emissão na Ethereum_sim', () => {
     const state = runRounds(10)
-    const mintedMwn = state.ethereumTransactions.reduce((total, transaction) => total + transaction.mwnAmount, 0)
+    const internalMints = state.gatewayMwnEvents.filter((event) => event.type === 'MINT')
+    const mintedMwn = internalMints.reduce((total, event) => total + event.mwnAmount, 0)
 
-    expect(state.ethereumTransactions.length).toBeGreaterThan(0)
-    expect(state.ethereumTransactions.every((transaction) => transaction.type === 'MINT' && transaction.status === 'executed')).toBe(true)
-    expect(state.ethereumTransactions.every((transaction) => transaction.executor === 'Ethereum_sim' && transaction.requestedBy === 'GATEWAY')).toBe(true)
+    expect(internalMints.length).toBeGreaterThan(0)
+    expect(state.ethereumTransactions).toHaveLength(0)
     expect(mintedMwn).toBe(state.totals.mwcGenerated)
+    expect(state.gatewayMwnUnits).toHaveLength(state.market.mwcAvailable)
+    expect(new Set(state.gatewayMwnUnits.map((unit) => unit.id)).size).toBe(state.gatewayMwnUnits.length)
+    expect(internalMints.every((event) => event.unitIds.length === event.mwnAmount)).toBe(true)
   })
 
   it('conta uma operação por evento de reconversão, independentemente da quantidade de MWN', () => {
@@ -52,19 +57,34 @@ describe('regressão determinística do motor', () => {
     for (let index = 0; index < 40; index += 1) {
       const previousCount = state.market.reconversionCount
       const previousMwcReconverted = state.market.mwcReconverted
-      const previousMintCount = state.ethereumTransactions.length
+      const previousBurnCount = state.gatewayMwnEvents.filter((event) => event.type === 'BURN').length
       state = runRound(state, config)
       const reconversionsThisRound = state.users.filter((user) => user.lastMwcUsed > 0).length
       expect(state.market.reconversionCount - previousCount).toBe(reconversionsThisRound)
       expect(state.market.mwcReconverted).toBe(state.users.reduce((total, user) => total + user.mwcUsed, 0))
       expect(state.market.brlReconverted).toBe(state.market.mwcReconverted * config.brlPerMwc)
-      if (state.ethereumTransactions.length > previousMintCount && reconversionsThisRound === 0) {
-        expect(state.market.reconversionCount).toBe(previousCount)
-        expect(state.market.mwcReconverted).toBe(previousMwcReconverted)
-      }
+      const burns = state.gatewayMwnEvents.filter((event) => event.type === 'BURN')
+      const newBurns = burns.slice(previousBurnCount)
+      expect(newBurns).toHaveLength(reconversionsThisRound)
+      expect(newBurns.reduce((total, event) => total + event.mwnAmount, 0)).toBe(state.market.mwcReconverted - previousMwcReconverted)
+      expect(state.gatewayMwnUnits).toHaveLength(state.market.mwcAvailable)
+      expect(state.ethereumTransactions).toHaveLength(0)
     }
     expect(state.market.mwcGenerated).toBeGreaterThan(0)
     expect(state.market.reconversionCount).toBeGreaterThan(0)
+
+    const mintedIds = state.gatewayMwnEvents
+      .filter((event) => event.type === 'MINT')
+      .flatMap((event) => event.unitIds)
+    const burnedIds = state.gatewayMwnEvents
+      .filter((event) => event.type === 'BURN')
+      .flatMap((event) => event.unitIds)
+    const activeIds = state.gatewayMwnUnits.map((unit) => unit.id)
+
+    expect(new Set(mintedIds).size).toBe(mintedIds.length)
+    expect(new Set(burnedIds).size).toBe(burnedIds.length)
+    expect(burnedIds.every((id) => mintedIds.includes(id))).toBe(true)
+    expect(mintedIds.filter((id) => !burnedIds.includes(id)).sort()).toEqual(activeIds.sort())
   })
 
   it('avança uma rodada sem perder usuários ou produzir saldo negativo', () => {

@@ -89,6 +89,27 @@ export interface GatewayMintOrder {
   requestedBy: 'GATEWAY'
 }
 
+export interface GatewayMwnUnit {
+  id: string
+  originalOwner: string
+  umsAmount: number
+  mintEventId: string
+  createdRound: number
+  createdAt: string
+}
+
+export interface GatewayMwnEvent {
+  id: string
+  type: 'MINT' | 'BURN'
+  owner: string
+  unitIds: string[]
+  mwnAmount: number
+  umsAmount: number
+  round: number
+  timestamp: string
+  reason: 'CONVERSION' | 'RECONVERSION'
+}
+
 export interface EthereumSimOrigin {
   chainId: string
   blockNumber: number
@@ -165,5 +186,7 @@ export interface SimulationState {
   events: SimulationEvent[]
   history: RoundSnapshot[]
   ethereumTransactions: EthereumSimTransaction[]
+  gatewayMwnUnits: GatewayMwnUnit[]
+  gatewayMwnEvents: GatewayMwnEvent[]
   report: FinalReport | null
 }

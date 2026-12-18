@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildEthereumSimChain, validateEthereumSimChain, type EthereumSimBlock } from '../src/simulation/ethereumBlockchain'
-import { ETHEREUM_SIM_CHAIN_ID } from '../src/simulation/ethereumSim'
+import { ETHEREUM_SIM_CHAIN_ID, executeMintOrder } from '../src/simulation/ethereumSim'
+import { createMintOrder } from '../src/simulation/gateway'
 import { buildBlockchain, sha256 } from '../src/simulation/blockchain'
 import { runRounds } from './helpers'
 
@@ -15,9 +16,23 @@ function rehashEthereumChain(blocks: EthereumSimBlock[]): EthereumSimBlock[] {
   return rehashed
 }
 
+function stateWithExternalMint() {
+  const state = runRounds(10)
+  const order = createMintOrder({
+    owner: 'USER-03',
+    availableUms: 1000,
+    umsAmount: 1000,
+    mwnAmount: 1,
+    round: 10,
+    requestedAt: '2026-12-18T12:00:00.000Z',
+  })
+  state.ethereumTransactions.push(executeMintOrder(order))
+  return state
+}
+
 describe('Ethereum_sim · cadeia independente', () => {
-  it('cria Genesis e blocos com as emissões MINT executadas', () => {
-    const state = runRounds(10)
+  it('cria Genesis e blocos com as emissões MINT externas executadas', () => {
+    const state = stateWithExternalMint()
     const chain = buildEthereumSimChain(state)
     const chainTransactions = chain.flatMap((block) => block.transactions)
 
@@ -54,7 +69,7 @@ describe('Ethereum_sim · cadeia independente', () => {
   })
 
   it('detecta divergência na referência de origem mesmo com a cadeia Ethereum_sim íntegra', () => {
-    const state = runRounds(10)
+    const state = stateWithExternalMint()
     const chain = buildEthereumSimChain(state)
     const sourceBlocks = buildBlockchain(state)
     let changedOrigin = false
@@ -82,7 +97,7 @@ describe('Ethereum_sim · cadeia independente', () => {
   })
 
   it('detecta divergência no valor de UMS mesmo com a cadeia Ethereum_sim rehasheada', () => {
-    const state = runRounds(10)
+    const state = stateWithExternalMint()
     const chain = buildEthereumSimChain(state)
     const sourceBlocks = buildBlockchain(state)
     let changedAmount = false
@@ -106,14 +121,14 @@ describe('Ethereum_sim · cadeia independente', () => {
     expect(result.message).toContain('dados do MINT divergem da ordem Gateway')
   })
 
-  it('mantém apenas o Genesis quando ainda não houve emissão', () => {
-    const chain = buildEthereumSimChain(runRounds(0))
+  it('mantém apenas o Genesis quando ainda não houve MINT externo', () => {
+    const chain = buildEthereumSimChain(runRounds(10))
     expect(chain).toHaveLength(1)
     expect(validateEthereumSimChain(chain).valid).toBe(true)
   })
 
   it('detecta alteração no conteúdo de um bloco', () => {
-    const chain = buildEthereumSimChain(runRounds(10))
+    const chain = buildEthereumSimChain(stateWithExternalMint())
     const corrupted = chain.map((block) => block.number === 1
       ? { ...block, transactions: block.transactions.map((transaction) => ({ ...transaction, mwnAmount: transaction.mwnAmount + 1 })) }
       : block)
