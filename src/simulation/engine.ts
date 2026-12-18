@@ -137,6 +137,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
       const convertedUms = conversionBlocks * config.umsPerMwc
       const mintOrder = createMintOrder({
         owner: user.id,
+        availableUms: user.ums,
         umsAmount: convertedUms,
         mwnAmount: conversionBlocks,
         round: nextRound,
