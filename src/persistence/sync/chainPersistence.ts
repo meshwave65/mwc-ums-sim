@@ -1,4 +1,5 @@
 import { buildBlockchain, type BlockchainBlock } from '../../simulation/blockchain'
+import { buildEthereumSimChain } from '../../simulation/ethereumBlockchain'
 import { ETHEREUM_SIM_CHAIN_ID } from '../../simulation/ethereumSim'
 import type { SimulationState } from '../../simulation/types'
 import { syncQueue, supabasePersistenceAvailable } from './runtime'
