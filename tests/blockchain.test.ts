@@ -29,6 +29,21 @@ describe('MWBlockchain observadora', () => {
     expect(validateBlockchain(chain)).toEqual({ valid: true, message: 'CHAIN VALID · integridade verificada desde Chain 0' })
   })
 
+  it('observa o MINT executado pelo Ethereum_sim sem reconstruí-lo por diferença de snapshots', () => {
+    const state = runRounds(10)
+    const chain = buildBlockchain(state)
+    const mint = state.ethereumTransactions[0]
+    const block = chain.find((item) => item.type === `ROUND_${mint.round}`)
+
+    expect(mint).toBeDefined()
+    expect(block?.transactions).toContainEqual(expect.objectContaining({
+      id: mint.id,
+      type: 'MWC_ISSUANCE',
+      user: mint.owner,
+      count: mint.mwnAmount,
+    }))
+  })
+
   it('detecta corrupção do payload e quebra do encadeamento posterior', () => {
     const chain = buildBlockchain(runRounds(10))
     const corrupted = chain.map((block) => block.index === 5 ? { ...block, subject: 'CORRUPTED_USER' } : block)
