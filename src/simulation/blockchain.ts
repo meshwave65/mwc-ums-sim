@@ -8,6 +8,7 @@ export interface BlockchainTransaction {
   user?: string
   umsAmount?: number
   unitIds?: string[]
+  timestamp?: string
   count: number
   details: string
 }
@@ -84,6 +85,7 @@ function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | un
       user: event.owner,
       umsAmount: event.umsAmount,
       unitIds: event.unitIds,
+      timestamp: event.timestamp,
       count: event.mwnAmount,
       details: `${event.type} interno do Gateway por ${event.reason}: ${event.mwnAmount} MWN e ${event.umsAmount} UMS`,
     })
