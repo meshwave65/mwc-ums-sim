@@ -83,6 +83,7 @@ export function createInitialState(config: SimulationConfig): SimulationState {
     ethereumTransactions: [],
     gatewayMwnUnits: [],
     gatewayMwnEvents: [],
+    gatewayMwnAvailableIds: [],
     report: null,
   }
 }
