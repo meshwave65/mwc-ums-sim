@@ -1,4 +1,4 @@
-import type { GatewayMintOrder } from './types'
+import type { GatewayMintOrder, GatewayMwnEvent, GatewayMwnUnit } from './types'
 
 export function createMintOrder(input: {
   owner: string
@@ -27,24 +27,30 @@ export function createMintOrder(input: {
   }
 }
 
-
 export function createInternalMwnMint(input: {
   owner: string
   umsAmount: number
   mwnAmount: number
   round: number
   timestamp: string
-}): { units: import('./types').GatewayMwnUnit[]; event: import('./types').GatewayMwnEvent } {
+  reusableIds?: string[]
+}): { units: GatewayMwnUnit[]; event: GatewayMwnEvent; availableIds: string[] } {
   if (!input.owner.trim()) throw new Error('Gateway MINT requires an owner')
   if (!Number.isFinite(input.umsAmount) || input.umsAmount <= 0) throw new Error('Gateway MINT requires a positive UMS amount')
   if (!Number.isSafeInteger(input.mwnAmount) || input.mwnAmount <= 0) throw new Error('Gateway MINT requires a positive integer MWN amount')
   if (!Number.isSafeInteger(input.round) || input.round <= 0) throw new Error('Gateway MINT requires a valid simulation round')
 
+  const reusableIds = [...(input.reusableIds ?? [])]
+  if (new Set(reusableIds).size !== reusableIds.length) throw new Error('Gateway MINT rejected: duplicate released identifiers')
+  const reusedIds = reusableIds.slice(0, input.mwnAmount)
+  const remainingAvailableIds = reusableIds.slice(reusedIds.length)
+  const freshCount = input.mwnAmount - reusedIds.length
   const batchId = globalThis.crypto.randomUUID()
   const operationId = `GATEWAY-MINT-R${input.round}-${batchId}`
-  const unitIds = Array.from({ length: input.mwnAmount }, (_, index) =>
+  const freshIds = Array.from({ length: freshCount }, (_, index) =>
     `MWN-${batchId}-${String(index + 1).padStart(6, '0')}`,
   )
+  const unitIds = [...reusedIds, ...freshIds]
   const unitUmsAmount = input.umsAmount / input.mwnAmount
   const units = unitIds.map((id) => ({
     id,
@@ -56,6 +62,7 @@ export function createInternalMwnMint(input: {
   }))
   return {
     units,
+    availableIds: remainingAvailableIds,
     event: {
       id: operationId,
       type: 'MINT',
@@ -71,12 +78,12 @@ export function createInternalMwnMint(input: {
 }
 
 export function burnInternalMwn(input: {
-  units: import('./types').GatewayMwnUnit[]
+  units: GatewayMwnUnit[]
   owner: string
   mwnAmount: number
   round: number
   timestamp: string
-}): { remainingUnits: import('./types').GatewayMwnUnit[]; event: import('./types').GatewayMwnEvent } {
+}): { remainingUnits: GatewayMwnUnit[]; releasedIds: string[]; event: GatewayMwnEvent } {
   if (!input.owner.trim()) throw new Error('Gateway BURN requires an owner')
   if (!Number.isSafeInteger(input.mwnAmount) || input.mwnAmount <= 0) throw new Error('Gateway BURN requires a positive integer MWN amount')
   if (!Number.isSafeInteger(input.round) || input.round <= 0) throw new Error('Gateway BURN requires a valid simulation round')
@@ -88,6 +95,7 @@ export function burnInternalMwn(input: {
   const operationId = `GATEWAY-BURN-R${input.round}-${globalThis.crypto.randomUUID()}`
   return {
     remainingUnits,
+    releasedIds: unitIds,
     event: {
       id: operationId,
       type: 'BURN',
