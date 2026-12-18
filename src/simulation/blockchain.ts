@@ -1,6 +1,6 @@
 import type { EthereumSimTransaction, RoundSnapshot, SimulationState, UserState } from './types'
 
-export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'MWC_ISSUANCE' | 'MWC_RECONVERSION'
+export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT_ORDER' | 'MWC_RECONVERSION'
 
 export interface BlockchainTransaction {
   id: string
@@ -77,11 +77,11 @@ function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | un
   })
   mintTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
     transactions.push({
-      id: transaction.id,
-      type: 'MWC_ISSUANCE',
+      id: `${transaction.id}:GATEWAY-ORDER`,
+      type: 'GATEWAY_MINT_ORDER',
       user: transaction.owner,
       count: transaction.mwnAmount,
-      details: `${transaction.mwnAmount} MWN emitidos pelo Ethereum_sim a partir de ${transaction.umsAmount} UMS; ordem originada no Gateway`,
+      details: `Gateway registrou ordem MINT de ${transaction.umsAmount} UMS para materializar ${transaction.mwnAmount} MWN; execução registrada separadamente na Ethereum_sim`,
     })
   })
   return transactions
