@@ -94,7 +94,7 @@ export interface EthereumSimOrigin {
 }
 
 export interface EthereumSimTransaction {
-  origin: EthereumSimOrigin
+  origin?: EthereumSimOrigin
   id: string
   type: 'MINT'
   status: 'executed'
