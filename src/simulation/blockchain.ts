@@ -1,12 +1,13 @@
-import type { EthereumSimTransaction, RoundSnapshot, SimulationState, UserState } from './types'
+import type { EthereumSimTransaction, GatewayMwnEvent, RoundSnapshot, SimulationState, UserState } from './types'
 
-export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT_ORDER' | 'MWC_RECONVERSION'
+export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT' | 'GATEWAY_BURN' | 'GATEWAY_MINT_ORDER' | 'MWC_RECONVERSION'
 
 export interface BlockchainTransaction {
   id: string
   type: BlockchainTransactionType
   user?: string
   umsAmount?: number
+  unitIds?: string[]
   count: number
   details: string
 }
@@ -67,7 +68,7 @@ function createBlock(index: number, type: string, timestamp: string, previousHas
 function diff(current: UserState, previous?: UserState): { service: number; pouw: number; reconversion: number } {
   return { service: current.servicesExecuted - (previous?.servicesExecuted ?? 0), pouw: current.validated - (previous?.validated ?? 0), reconversion: current.mwcUsed - (previous?.mwcUsed ?? 0) }
 }
-function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | undefined, mintTransactions: EthereumSimTransaction[]): BlockchainTransaction[] {
+function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | undefined, mintTransactions: EthereumSimTransaction[], gatewayEvents: GatewayMwnEvent[]): BlockchainTransaction[] {
   const transactions: BlockchainTransaction[] = []
   snapshot.users.forEach((user) => {
     const prior = previous?.users.find((item) => item.id === user.id)
@@ -76,6 +77,17 @@ function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | un
     if (changes.pouw > 0) transactions.push({ id: `TX-${snapshot.round}-POUW-${user.id}`, type: 'POUW', user: user.id, count: changes.pouw, details: `${changes.pouw} UMS reconhecidas pelo PoUW do simulador` })
     if (changes.reconversion > 0) transactions.push({ id: `TX-${snapshot.round}-RECONVERSION-${user.id}`, type: 'MWC_RECONVERSION', user: user.id, count: changes.reconversion, details: `${changes.reconversion} MWC reconvertidos pelo mercado` })
   })
+  gatewayEvents.filter((event) => event.round === snapshot.round).forEach((event) => {
+    transactions.push({
+      id: event.id,
+      type: event.type === 'MINT' ? 'GATEWAY_MINT' : 'GATEWAY_BURN',
+      user: event.owner,
+      umsAmount: event.umsAmount,
+      unitIds: event.unitIds,
+      count: event.mwnAmount,
+      details: `${event.type} interno do Gateway por ${event.reason}: ${event.mwnAmount} MWN e ${event.umsAmount} UMS`,
+    })
+  })
   mintTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
     transactions.push({
       id: `${transaction.id}:GATEWAY-ORDER`,
@@ -83,7 +95,7 @@ function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | un
       user: transaction.owner,
       umsAmount: transaction.umsAmount,
       count: transaction.mwnAmount,
-      details: `Gateway registrou ordem MINT de ${transaction.umsAmount} UMS para materializar ${transaction.mwnAmount} MWN; execução registrada separadamente na Ethereum_sim`,
+      details: `Gateway registrou ordem de MINT externo de ${transaction.umsAmount} UMS para materializar ${transaction.mwnAmount} MWN; execução registrada separadamente na Ethereum_sim`,
     })
   })
   return transactions
@@ -115,7 +127,7 @@ export function buildBlockchain(state: SimulationState): BlockchainBlock[] {
   blocks.push(createBlock(exchangeIndex, 'EXCHANGE_INIT', initial.timestamp, blocks[blocks.length - 1].hash, [], 'SYSTEM', undefined, 'EXCHANGE', { mwcAvailable: initial.market.mwcAvailable, reconversions: initial.market.mwcReconverted, brl: initial.market.brlVolume }))
   snapshots.slice(1).forEach((snapshot, roundIndex) => {
     const previous = snapshots[roundIndex]
-    const transactions = roundTransactions(snapshot, previous, state.ethereumTransactions ?? [])
+    const transactions = roundTransactions(snapshot, previous, state.ethereumTransactions ?? [], state.gatewayMwnEvents ?? [])
     blocks.push(createBlock(exchangeIndex + roundIndex + 1, `ROUND_${snapshot.round}`, snapshot.timestamp, blocks[blocks.length - 1].hash, transactions, VALIDATORS[roundIndex % VALIDATORS.length]))
   })
   return blocks
