@@ -81,7 +81,8 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
       const requiredMwc = Math.ceil(neededUms / Math.max(1, config.umsPerMwc))
       // MWC gerado nesta rodada só entra como reserva para a rodada seguinte.
       // Isso evita que a geração e a reconversão se anulem na mesma passagem.
-      mwcUsed = Math.min(requiredMwc, Math.max(0, marketAvailableAtStart - mwcReconvertedThisRound))
+      const ownedMwn = gatewayMwnUnits.filter((unit) => unit.originalOwner === user.id).length
+      mwcUsed = Math.min(requiredMwc, Math.max(0, marketAvailableAtStart - mwcReconvertedThisRound), ownedMwn)
       if (mwcUsed > 0) {
         const burn = burnInternalMwn({
           units: gatewayMwnUnits,
