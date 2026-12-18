@@ -15,7 +15,7 @@ import { runRound } from './simulation/engine'
 import { createFinalReport } from './simulation/report'
 import type { SimulationConfig, SimulationState } from './simulation/types'
 import { exportReportCsv, exportReportJson } from './utils/export'
-import { enqueueBlockchainState } from './persistence/sync/chainPersistence'
+import { enqueueBlockchainState, enqueueEthereumSimTransactions } from './persistence/sync/chainPersistence'
 import { useSupabaseAuth } from './persistence/auth/SupabaseAuthProvider'
 
 const speedIntervals: Record<SpeedKey, number> = { slow: 1500, normal: 720, fast: 330, turbo: 170 }
@@ -41,7 +41,7 @@ function App() {
   useEffect(() => { stateRef.current = state }, [state])
   useEffect(() => {
     if (authLoading || !user) return
-    void enqueueBlockchainState(state).catch(() => undefined)
+    void Promise.all([enqueueBlockchainState(state), enqueueEthereumSimTransactions(state)]).catch(() => undefined)
   }, [authLoading, state, user])
 
   useEffect(() => {
