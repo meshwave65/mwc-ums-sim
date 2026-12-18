@@ -20,7 +20,7 @@ export function EthereumSimPanel({ state }: Props) {
 
   return <section className="mw-blockchain-section">
     <div className="section-heading">
-      <div><p className="eyebrow eyebrow-amber">Ledger independente · emissões MINT</p><h2>Ethereum_sim</h2></div>
+      <div><p className="eyebrow eyebrow-amber">Ledger independente · materialização externa</p><h2>Ethereum_sim</h2></div>
       <span className="table-note">validação cruzada com a MWBlockchain</span>
     </div>
     <div className="mw-chain-layout">
@@ -89,7 +89,7 @@ export function EthereumSimPanel({ state }: Props) {
           <span>CHAIN_ID</span><strong>{ETHEREUM_SIM_CHAIN_ID}</strong>
           <small>cadeia simulada independente da MWBlockchain</small>
         </div>
-        <p className="helper-text">A validação confere os hashes e o encadeamento da Ethereum_sim, valida a MWBlockchain de origem e compara cada MINT com sua ordem Gateway (identificador, bloco, hash, titular e quantidade). Não representa a rede Ethereum pública.</p>
+        <p className="helper-text">A conversão UMS → MWN ocorre internamente no Gateway e não gera transação Ethereum_sim. Esta cadeia registra somente MINTs externos executados a partir de ordens de externalização. A validação confere hashes, encadeamento e referência cruzada com a ordem Gateway. Não representa a rede Ethereum pública.</p>
       </aside>
     </div>
   </section>
