@@ -85,6 +85,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         availableCapacity += restoredUms
         market.mwcAvailable -= mwcUsed
         market.mwcReconverted += mwcUsed
+        market.reconversionCount += 1
         market.brlVolume += mwcUsed * config.brlPerMwc
         user.brl -= mwcUsed * config.brlPerMwc
         user.mwcUsed += mwcUsed
