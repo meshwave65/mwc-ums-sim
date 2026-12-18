@@ -21,6 +21,19 @@ describe('Ethereum_sim · cadeia independente', () => {
     expect(chainTransactions.map((transaction) => transaction.id).sort()).toEqual(
       state.ethereumTransactions.map((transaction) => transaction.id).sort(),
     )
+    const gatewayBlocks = (await import('../src/simulation/blockchain')).buildBlockchain(state)
+    chainTransactions.forEach((transaction) => {
+      const originBlock = gatewayBlocks.find((block) =>
+        block.transactions.some((record) => record.id === `${transaction.id}:GATEWAY-ORDER`),
+      )
+      expect(originBlock).toBeDefined()
+      expect(transaction.origin).toEqual({
+        chainId: 'mwc-ums-simulator-v1',
+        blockNumber: originBlock?.index,
+        blockHash: originBlock?.hash,
+        transactionId: `${transaction.id}:GATEWAY-ORDER`,
+      })
+    })
     expect(chain.slice(1).every((block) => block.type === 'MINT_BATCH')).toBe(true)
     expect(validateEthereumSimChain(chain)).toEqual({
       valid: true,
