@@ -1,5 +1,5 @@
 import { ETHEREUM_SIM_CHAIN_ID } from './ethereumSim'
-import { buildBlockchain, sha256 } from './blockchain'
+import { buildBlockchain, sha256, validateBlockchain } from './blockchain'
 import type { EthereumSimTransaction, SimulationState } from './types'
 
 export interface EthereumSimBlock {
@@ -86,7 +86,7 @@ export function buildEthereumSimChain(state: SimulationState): EthereumSimBlock[
   return blocks
 }
 
-export function validateEthereumSimChain(blocks: EthereumSimBlock[]): EthereumSimChainValidation {
+export function validateEthereumSimChain(blocks: EthereumSimBlock[], sourceBlocks?: ReturnType<typeof buildBlockchain>): EthereumSimChainValidation {
   if (blocks.length === 0) return { valid: false, message: 'CHAIN INVALID · bloco Genesis ausente' }
 
   for (let index = 0; index < blocks.length; index += 1) {
@@ -112,5 +112,20 @@ export function validateEthereumSimChain(blocks: EthereumSimBlock[]): EthereumSi
     }
   }
 
-  return { valid: true, message: 'CHAIN VALID · integridade verificada desde o Genesis' }
+  if (sourceBlocks) {
+    const sourceValidation = validateBlockchain(sourceBlocks)
+    if (!sourceValidation.valid) return { valid: false, message: `CROSS-CHAIN INVALID · MWBlockchain: ${sourceValidation.message}` }
+    for (const block of blocks) {
+      for (const transaction of block.transactions) {
+        const origin = transaction.origin
+        if (!origin || origin.chainId !== 'mwc-ums-simulator-v1') return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · origem ausente ou chain_id incorreto para ${transaction.id}` }
+        const sourceBlock = sourceBlocks.find((candidate) => candidate.index === origin.blockNumber)
+        const sourceTransaction = sourceBlock?.transactions.find((candidate) => candidate.id === origin.transactionId)
+        if (!sourceBlock || sourceBlock.hash !== origin.blockHash || !sourceTransaction || sourceTransaction.type !== 'GATEWAY_MINT_ORDER') return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · referência de origem não confere para ${transaction.id}` }
+        if (sourceTransaction.user !== transaction.owner || sourceTransaction.count !== transaction.mwnAmount) return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · dados do MINT divergem da ordem Gateway ${origin.transactionId}` }
+      }
+    }
+  }
+
+  return { valid: true, message: sourceBlocks ? 'CHAIN VALID · hashes e referências cruzadas verificadas nas duas cadeias' : 'CHAIN VALID · integridade verificada desde o Genesis' }
 }
