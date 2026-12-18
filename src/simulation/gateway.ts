@@ -4,7 +4,7 @@ export function createMintOrder(input: {
   owner: string
   availableUms: number
   umsAmount: number
-  mwnAmount
+  mwnAmount: number
   round: number
   requestedAt: string
 }): GatewayMintOrder {
