@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react'
 import type { SimulationState } from '../simulation/types'
 import { buildEthereumSimChain, validateEthereumSimChain } from '../simulation/ethereumBlockchain'
+import { buildBlockchain } from '../simulation/blockchain'
 import { ETHEREUM_SIM_CHAIN_ID } from '../simulation/ethereumSim'
 import { formatNumber } from '../utils/format'
 
@@ -12,14 +13,15 @@ export function EthereumSimPanel({ state }: Props) {
   const blocks = useMemo(() => buildEthereumSimChain(state), [state])
   const [selectedNumber, setSelectedNumber] = useState<number | null>(null)
   const selected = selectedNumber === null ? null : blocks.find((block) => block.number === selectedNumber) ?? null
-  const validation = validateEthereumSimChain(blocks)
+  const sourceBlocks = useMemo(() => buildBlockchain(state), [state])
+  const validation = validateEthereumSimChain(blocks, sourceBlocks)
   const transactionCount = blocks.reduce((total, block) => total + block.transactions.length, 0)
   const mintedAmount = state.ethereumTransactions.reduce((total, transaction) => total + transaction.mwnAmount, 0)
 
   return <section className="mw-blockchain-section">
     <div className="section-heading">
       <div><p className="eyebrow eyebrow-amber">Ledger independente · emissões MINT</p><h2>Ethereum_sim</h2></div>
-      <span className="table-note">blocos derivados das execuções registradas</span>
+      <span className="table-note">validação cruzada com a MWBlockchain</span>
     </div>
     <div className="mw-chain-layout">
       <div className="panel-surface mw-explorer-panel">
@@ -71,7 +73,7 @@ export function EthereumSimPanel({ state }: Props) {
       </div>
       <aside className="panel-surface mw-status-panel">
         <div className="section-heading compact">
-          <div><p className="eyebrow eyebrow-amber">Status / validação</p><h3>Integridade da cadeia</h3></div>
+          <div><p className="eyebrow eyebrow-amber">Status / validação</p><h3>Integridade das cadeias</h3></div>
           <span className={`mw-chain-dot ${validation.valid ? 'is-valid' : 'is-invalid'}`} />
         </div>
         <div className={`mw-chain-result ${validation.valid ? 'is-valid' : 'is-invalid'}`}>
@@ -87,7 +89,7 @@ export function EthereumSimPanel({ state }: Props) {
           <span>CHAIN_ID</span><strong>{ETHEREUM_SIM_CHAIN_ID}</strong>
           <small>cadeia simulada independente da MWBlockchain</small>
         </div>
-        <p className="helper-text">Esta cadeia registra as execuções MINT recebidas do Gateway. Cada bloco contém as transações executadas na rodada e seu hash é encadeado ao bloco anterior. Não representa a rede Ethereum pública.</p>
+        <p className="helper-text">A validação confere os hashes e o encadeamento da Ethereum_sim, valida a MWBlockchain de origem e compara cada MINT com sua ordem Gateway (identificador, bloco, hash, titular e quantidade). Não representa a rede Ethereum pública.</p>
       </aside>
     </div>
   </section>
