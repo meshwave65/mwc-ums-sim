@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { buildEthereumSimChain, validateEthereumSimChain } from '../src/simulation/ethereumBlockchain'
 import { ETHEREUM_SIM_CHAIN_ID } from '../src/simulation/ethereumSim'
+import { buildBlockchain } from '../src/simulation/blockchain'
 import { runRounds } from './helpers'
 
 describe('Ethereum_sim · cadeia independente', () => {
@@ -21,7 +22,7 @@ describe('Ethereum_sim · cadeia independente', () => {
     expect(chainTransactions.map((transaction) => transaction.id).sort()).toEqual(
       state.ethereumTransactions.map((transaction) => transaction.id).sort(),
     )
-    const gatewayBlocks = (await import('../src/simulation/blockchain')).buildBlockchain(state)
+    const gatewayBlocks = buildBlockchain(state)
     chainTransactions.forEach((transaction) => {
       const originBlock = gatewayBlocks.find((block) =>
         block.transactions.some((record) => record.id === `${transaction.id}:GATEWAY-ORDER`),
