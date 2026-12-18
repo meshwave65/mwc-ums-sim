@@ -16,7 +16,7 @@ export function createMintOrder(input: {
   if (!Number.isSafeInteger(input.round) || input.round <= 0) throw new Error('MINT order requires a valid simulation round')
 
   return {
-    id: `ETHSIM-MINT-R${input.round}-${encodeURIComponent(input.owner)}`,
+    id: `ETHSIM-MINT-R${input.round}-${encodeURIComponent(input.owner)}-${globalThis.crypto.randomUUID()}`,
     type: 'MINT',
     owner: input.owner,
     umsAmount: input.umsAmount,
