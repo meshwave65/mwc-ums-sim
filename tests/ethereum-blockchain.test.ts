@@ -81,6 +81,31 @@ describe('Ethereum_sim · cadeia independente', () => {
     expect(result.message).toContain('referência de origem não confere')
   })
 
+  it('detecta divergência no valor de UMS mesmo com a cadeia Ethereum_sim rehasheada', () => {
+    const state = runRounds(10)
+    const chain = buildEthereumSimChain(state)
+    const sourceBlocks = buildBlockchain(state)
+    let changedAmount = false
+
+    const altered = chain.map((block) => ({
+      ...block,
+      transactions: block.transactions.map((transaction) => {
+        if (changedAmount) return transaction
+        changedAmount = true
+        return { ...transaction, umsAmount: transaction.umsAmount + 1 }
+      }),
+    }))
+
+    expect(changedAmount).toBe(true)
+    const internallyValidAlteredChain = rehashEthereumChain(altered)
+    expect(validateEthereumSimChain(internallyValidAlteredChain).valid).toBe(true)
+
+    const result = validateEthereumSimChain(internallyValidAlteredChain, sourceBlocks)
+    expect(result.valid).toBe(false)
+    expect(result.message).toContain('CROSS-CHAIN INVALID')
+    expect(result.message).toContain('dados do MINT divergem da ordem Gateway')
+  })
+
   it('mantém apenas o Genesis quando ainda não houve emissão', () => {
     const chain = buildEthereumSimChain(runRounds(0))
     expect(chain).toHaveLength(1)

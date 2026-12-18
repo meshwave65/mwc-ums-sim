@@ -6,6 +6,7 @@ export interface BlockchainTransaction {
   id: string
   type: BlockchainTransactionType
   user?: string
+  umsAmount?: number
   count: number
   details: string
 }
@@ -80,6 +81,7 @@ function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | un
       id: `${transaction.id}:GATEWAY-ORDER`,
       type: 'GATEWAY_MINT_ORDER',
       user: transaction.owner,
+      umsAmount: transaction.umsAmount,
       count: transaction.mwnAmount,
       details: `Gateway registrou ordem MINT de ${transaction.umsAmount} UMS para materializar ${transaction.mwnAmount} MWN; execução registrada separadamente na Ethereum_sim`,
     })
