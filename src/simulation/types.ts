@@ -86,7 +86,15 @@ export interface GatewayMintOrder {
   requestedBy: 'GATEWAY'
 }
 
+export interface EthereumSimOrigin {
+  chainId: string
+  blockNumber: number
+  blockHash: string
+  transactionId: string
+}
+
 export interface EthereumSimTransaction {
+  origin: EthereumSimOrigin
   id: string
   type: 'MINT'
   status: 'executed'
