@@ -122,7 +122,7 @@ export function validateEthereumSimChain(blocks: EthereumSimBlock[], sourceBlock
         const sourceBlock = sourceBlocks.find((candidate) => candidate.index === origin.blockNumber)
         const sourceTransaction = sourceBlock?.transactions.find((candidate) => candidate.id === origin.transactionId)
         if (!sourceBlock || sourceBlock.hash !== origin.blockHash || !sourceTransaction || sourceTransaction.type !== 'GATEWAY_MINT_ORDER') return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · referência de origem não confere para ${transaction.id}` }
-        if (sourceTransaction.user !== transaction.owner || sourceTransaction.count !== transaction.mwnAmount) return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · dados do MINT divergem da ordem Gateway ${origin.transactionId}` }
+        if (sourceTransaction.user !== transaction.owner || sourceTransaction.count !== transaction.mwnAmount || sourceTransaction.umsAmount !== transaction.umsAmount) return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · dados do MINT divergem da ordem Gateway ${origin.transactionId}` }
       }
     }
   }
