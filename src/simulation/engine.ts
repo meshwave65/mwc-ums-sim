@@ -1,4 +1,6 @@
 import { clamp, createRandom, randomBetween } from './random'
+import { createMintOrder } from './gateway'
+import { executeMintOrder } from './ethereumSim'
 import type { EventTone, ServiceDefinition, SimulationConfig, SimulationEvent, SimulationState, UserState } from './types'
 
 const MAX_EVENTS = 360
@@ -49,6 +51,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const market = { ...state.market }
   const totals = { ...state.totals }
   const events = [...state.events]
+  const ethereumTransactions = [...state.ethereumTransactions]
   const buckets = new Map<string, UsageBucket>()
   const marketAvailableAtStart = market.mwcAvailable
   let mwcReconvertedThisRound = 0
@@ -132,6 +135,17 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     const conversionBlocks = Math.max(0, Math.floor((user.ums - conversionThreshold) / Math.max(1, config.umsPerMwc)))
     if (conversionBlocks > 0) {
       const convertedUms = conversionBlocks * config.umsPerMwc
+      const mintOrder = createMintOrder({
+        owner: user.id,
+        availableUms: user.ums,
+        umsAmount: convertedUms,
+        mwnAmount: conversionBlocks,
+        round: nextRound,
+        requestedAt: timestamp,
+      })
+      const mintTransaction = executeMintOrder(mintOrder)
+      ethereumTransactions.push(mintTransaction)
+
       user.ums -= convertedUms
       user.brl += conversionBlocks * config.brlPerMwc
       user.mwcCreated += conversionBlocks
@@ -141,7 +155,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
       market.brlVolume += conversionBlocks * config.brlPerMwc
       totals.mwcGenerated += conversionBlocks
       totals.brlVolume += conversionBlocks * config.brlPerMwc
-      addRoundEvent(events, nextRound, 'market', 'UMS → MWC', `${user.id}: ${convertedUms.toLocaleString('pt-BR')} UMS convertidas em ${conversionBlocks} MWC.`)
+      addRoundEvent(events, nextRound, 'market', 'UMS → MWN', `${user.id}: MINT executado pelo Ethereum_sim — ${convertedUms.toLocaleString('pt-BR')} UMS materializadas em ${conversionBlocks} MWN.`)
     }
 
     if (unmetUms > 0) user.status = 'NÃO ATENDIDO'
@@ -163,6 +177,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     totals,
     events: events.slice(-MAX_EVENTS),
     history: [...state.history, snapshotState({ ...state, round: nextRound, users, market, totals }, timestamp)],
+    ethereumTransactions,
     report: null,
   }
   addRoundEvent(nextState.events, nextRound, 'info', 'RODADA ENCERRADA', `Rodada ${String(nextRound).padStart(3, '0')} concluída: ${totals.umsGenerated.toLocaleString('pt-BR')} UMS reconhecidas no acumulado.`)

@@ -1,6 +1,6 @@
-import type { RoundSnapshot, SimulationState, UserState } from './types'
+import type { EthereumSimTransaction, RoundSnapshot, SimulationState, UserState } from './types'
 
-export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'MWC_ISSUANCE' | 'MWC_RECONVERSION'
+export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT_ORDER' | 'MWC_RECONVERSION'
 
 export interface BlockchainTransaction {
   id: string
@@ -36,7 +36,7 @@ const ZERO_HASH = '0'.repeat(64)
 const VALIDATORS = ['VAL-01', 'VAL-02', 'VAL-03', 'VAL-04', 'VAL-05']
 
 function rotr(value: number, bits: number): number { return (value >>> bits) | (value << (32 - bits)) }
-function sha256(input: string): string {
+export function sha256(input: string): string {
   const bytes = new TextEncoder().encode(input)
   const words = new Uint32Array(Math.ceil((bytes.length + 9) / 64) * 16)
   for (let index = 0; index < bytes.length; index += 1) words[index >> 2] |= bytes[index] << (24 - (index % 4) * 8)
@@ -63,18 +63,26 @@ function createBlock(index: number, type: string, timestamp: string, previousHas
   const data = { index, type, timestamp, chain: 'MWBlockchain' as const, version: '0.1' as const, ...(machineAnchor ? { machine_anchor: machineAnchor } : {}), previous_hash: previousHash, transactions, validator, nonce: 0, ...(subject ? { subject } : {}), ...(state ? { state } : {}) }
   return { ...data, hash: hashBlock(data) }
 }
-function diff(current: UserState, previous?: UserState): { service: number; pouw: number; issuance: number; reconversion: number } {
-  return { service: current.servicesExecuted - (previous?.servicesExecuted ?? 0), pouw: current.validated - (previous?.validated ?? 0), issuance: current.mwcCreated - (previous?.mwcCreated ?? 0), reconversion: current.mwcUsed - (previous?.mwcUsed ?? 0) }
+function diff(current: UserState, previous?: UserState): { service: number; pouw: number; reconversion: number } {
+  return { service: current.servicesExecuted - (previous?.servicesExecuted ?? 0), pouw: current.validated - (previous?.validated ?? 0), reconversion: current.mwcUsed - (previous?.mwcUsed ?? 0) }
 }
-function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | undefined): BlockchainTransaction[] {
+function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | undefined, mintTransactions: EthereumSimTransaction[]): BlockchainTransaction[] {
   const transactions: BlockchainTransaction[] = []
   snapshot.users.forEach((user) => {
     const prior = previous?.users.find((item) => item.id === user.id)
     const changes = diff(user, prior)
     if (changes.service > 0) transactions.push({ id: `TX-${snapshot.round}-SERVICE-${user.id}`, type: 'SERVICE', user: user.id, count: changes.service, details: `${changes.service} operações de serviços executadas pelo simulador` })
     if (changes.pouw > 0) transactions.push({ id: `TX-${snapshot.round}-POUW-${user.id}`, type: 'POUW', user: user.id, count: changes.pouw, details: `${changes.pouw} UMS reconhecidas pelo PoUW do simulador` })
-    if (changes.issuance > 0) transactions.push({ id: `TX-${snapshot.round}-ISSUANCE-${user.id}`, type: 'MWC_ISSUANCE', user: user.id, count: changes.issuance, details: `${changes.issuance} MWC criados por conversão real` })
     if (changes.reconversion > 0) transactions.push({ id: `TX-${snapshot.round}-RECONVERSION-${user.id}`, type: 'MWC_RECONVERSION', user: user.id, count: changes.reconversion, details: `${changes.reconversion} MWC reconvertidos pelo mercado` })
+  })
+  mintTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
+    transactions.push({
+      id: `${transaction.id}:GATEWAY-ORDER`,
+      type: 'GATEWAY_MINT_ORDER',
+      user: transaction.owner,
+      count: transaction.mwnAmount,
+      details: `Gateway registrou ordem MINT de ${transaction.umsAmount} UMS para materializar ${transaction.mwnAmount} MWN; execução registrada separadamente na Ethereum_sim`,
+    })
   })
   return transactions
 }
@@ -105,7 +113,7 @@ export function buildBlockchain(state: SimulationState): BlockchainBlock[] {
   blocks.push(createBlock(exchangeIndex, 'EXCHANGE_INIT', initial.timestamp, blocks[blocks.length - 1].hash, [], 'SYSTEM', undefined, 'EXCHANGE', { mwcAvailable: initial.market.mwcAvailable, reconversions: initial.market.mwcReconverted, brl: initial.market.brlVolume }))
   snapshots.slice(1).forEach((snapshot, roundIndex) => {
     const previous = snapshots[roundIndex]
-    const transactions = roundTransactions(snapshot, previous)
+    const transactions = roundTransactions(snapshot, previous, state.ethereumTransactions ?? [])
     blocks.push(createBlock(exchangeIndex + roundIndex + 1, `ROUND_${snapshot.round}`, snapshot.timestamp, blocks[blocks.length - 1].hash, transactions, VALIDATORS[roundIndex % VALIDATORS.length]))
   })
   return blocks

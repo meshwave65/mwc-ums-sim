@@ -10,12 +10,13 @@ import { SimulationCharts } from './components/SimulationCharts'
 import { SimulationControls, type SpeedKey } from './components/SimulationControls'
 import { UserTable } from './components/UserTable'
 import { MWBlockchainPanel } from './components/MWBlockchainPanel'
+import { EthereumSimPanel } from './components/EthereumSimPanel'
 import { createDefaultConfig, createInitialState } from './simulation/defaults'
 import { runRound } from './simulation/engine'
 import { createFinalReport } from './simulation/report'
 import type { SimulationConfig, SimulationState } from './simulation/types'
 import { exportReportCsv, exportReportJson } from './utils/export'
-import { enqueueBlockchainState } from './persistence/sync/chainPersistence'
+import { enqueueBlockchainState, enqueueEthereumSimTransactions } from './persistence/sync/chainPersistence'
 import { useSupabaseAuth } from './persistence/auth/SupabaseAuthProvider'
 
 const speedIntervals: Record<SpeedKey, number> = { slow: 1500, normal: 720, fast: 330, turbo: 170 }
@@ -41,7 +42,7 @@ function App() {
   useEffect(() => { stateRef.current = state }, [state])
   useEffect(() => {
     if (authLoading || !user) return
-    void enqueueBlockchainState(state).catch(() => undefined)
+    void Promise.all([enqueueBlockchainState(state), enqueueEthereumSimTransactions(state)]).catch(() => undefined)
   }, [authLoading, state, user])
 
   useEffect(() => {
@@ -110,6 +111,7 @@ function App() {
           <section id="reports" className="admin-anchor"><FinalReport report={state.report} onExportJson={() => state.report && exportReportJson(state.report)} onExportCsv={() => state.report && exportReportCsv(state.report)} /></section>
           <section id="settings" className="admin-anchor"><ConfigPanel config={draftConfig} onChange={setDraftConfig} onApply={applyConfig} /></section>
           <section className="admin-anchor"><MWBlockchainPanel state={state} /></section>
+          <section className="admin-anchor"><EthereumSimPanel state={state} /></section>
           <footer className="footer-note"><span className="brand-mark mini"><span>MW</span><i /></span><p><strong>MWN / UMS Simulator</strong> · Protótipo educacional. Nenhum valor representa moeda, investimento ou operação financeira real.</p><span className="footer-version">v0.1 · em memória</span></footer>
         </main>
       </div>

@@ -34,6 +34,17 @@ describe('regressão determinística do motor', () => {
     expect(economicProjection(runRounds(10))).toEqual(expectedRound10)
   })
 
+
+  it('encaminha cada MINT do motor ao Ethereum_sim sem alterar o resultado econômico', () => {
+    const state = runRounds(10)
+    const mintedMwn = state.ethereumTransactions.reduce((total, transaction) => total + transaction.mwnAmount, 0)
+
+    expect(state.ethereumTransactions.length).toBeGreaterThan(0)
+    expect(state.ethereumTransactions.every((transaction) => transaction.type === 'MINT' && transaction.status === 'executed')).toBe(true)
+    expect(state.ethereumTransactions.every((transaction) => transaction.executor === 'Ethereum_sim' && transaction.requestedBy === 'GATEWAY')).toBe(true)
+    expect(mintedMwn).toBe(state.totals.mwcGenerated)
+  })
+
   it('avança uma rodada sem perder usuários ou produzir saldo negativo', () => {
     const config = regressionConfig()
     const initial = createInitialState(config)
