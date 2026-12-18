@@ -87,7 +87,6 @@ export function burnInternalMwn(input: {
   if (!input.owner.trim()) throw new Error('Gateway BURN requires an owner')
   if (!Number.isSafeInteger(input.mwnAmount) || input.mwnAmount <= 0) throw new Error('Gateway BURN requires a positive integer MWN amount')
   if (!Number.isSafeInteger(input.round) || input.round <= 0) throw new Error('Gateway BURN requires a valid simulation round')
-
   if (input.units.length < input.mwnAmount) throw new Error('Gateway BURN rejected: insufficient internal MWN units')
 
   const burnedUnits = input.units.slice(0, input.mwnAmount)
