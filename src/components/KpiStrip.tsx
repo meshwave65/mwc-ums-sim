@@ -11,7 +11,7 @@ export function KpiStrip({ state, brlPerMwc }: KpiStripProps) {
     { label: 'Serviços executados', value: formatNumber(state.totals.servicesExecuted), detail: `${formatNumber(state.totals.servicesUnmet)} não atendidos`, tone: 'cyan', icon: '⌁' },
     { label: 'UMS reconhecida', value: formatNumber(state.totals.umsGenerated), detail: `${formatNumber(state.totals.umsUsed)} utilizadas`, tone: 'green', icon: '◈' },
     { label: 'MWN no mercado', value: formatNumber(state.market.mwcAvailable), detail: `${formatNumber(state.market.mwcGenerated)} gerados`, tone: 'amber', icon: '◆' },
-    { label: 'Reconversões', value: formatNumber(state.market.reconversionCount), detail: `${formatBrl(state.market.brlVolume)} movimentados`, tone: 'coral', icon: '↺' },
+    { label: 'Reconversões', value: formatNumber(state.market.reconversionCount), detail: `${formatBrl(state.market.brlReconverted)} em reconversões`, tone: 'coral', icon: '↺' },
   ]
   return (
     <div className="kpi-grid">
