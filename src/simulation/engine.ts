@@ -90,6 +90,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         user.brl -= mwcUsed * config.brlPerMwc
         user.mwcUsed += mwcUsed
         user.lastMwcUsed = mwcUsed
+        market.brlReconverted += mwcUsed * config.brlPerMwc
         mwcReconvertedThisRound += mwcUsed
         addRoundEvent(events, nextRound, 'market', 'RECONVERSÃO', `${user.id} recebeu ${restoredUms.toLocaleString('pt-BR')} UMS via ${mwcUsed} MWC do mercado.`)
       }
@@ -153,6 +154,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
       user.lastMwcCreated = conversionBlocks
       market.mwcAvailable += conversionBlocks
       market.mwcGenerated += conversionBlocks
+      market.brlGenerated += conversionBlocks * config.brlPerMwc
       market.brlVolume += conversionBlocks * config.brlPerMwc
       totals.mwcGenerated += conversionBlocks
       totals.brlVolume += conversionBlocks * config.brlPerMwc

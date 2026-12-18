@@ -43,7 +43,7 @@ export function economicProjection(state: SimulationState) {
       lastMwcUsed: user.lastMwcUsed,
       status: user.status,
     })),
-    market: { mwcAvailable: state.market.mwcAvailable, mwcGenerated: state.market.mwcGenerated, mwcReconverted: state.market.mwcReconverted, brlReference: state.market.brlReference, brlVolume: state.market.brlVolume },
+    market: { mwcAvailable: state.market.mwcAvailable, mwcGenerated: state.market.mwcGenerated, mwcReconverted: state.market.mwcReconverted, brlReference: state.market.brlReference, brlGenerated: state.market.brlGenerated, brlReconverted: state.market.brlReconverted, brlVolume: state.market.brlVolume },
     totals: state.totals,
   }
 }
