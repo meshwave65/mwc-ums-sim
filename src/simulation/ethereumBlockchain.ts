@@ -1,5 +1,5 @@
 import { ETHEREUM_SIM_CHAIN_ID } from './ethereumSim'
-import { sha256 } from './blockchain'
+import { buildBlockchain, sha256 } from './blockchain'
 import type { EthereumSimTransaction, SimulationState } from './types'
 
 export interface EthereumSimBlock {
@@ -50,14 +50,28 @@ export function buildEthereumSimChain(state: SimulationState): EthereumSimBlock[
     createBlock(0, 'GENESIS', initialTimestamp, ZERO_HASH, []),
   ]
 
+  const sourceBlocks = buildBlockchain(state)
+  const sourceRecords = new Map(
+    sourceBlocks.flatMap((block) => block.transactions
+      .filter((transaction) => transaction.type === 'GATEWAY_MINT_ORDER')
+      .map((transaction) => [transaction.id.replace(/:GATEWAY-ORDER$/, ''), {
+        chainId: 'mwc-ums-simulator-v1',
+        blockNumber: block.index,
+        blockHash: block.hash,
+        transactionId: transaction.id,
+      }] as const)),
+  )
+
   const transactionsByRound = new Map<number, EthereumSimTransaction[]>()
   state.ethereumTransactions
     .filter((transaction) => transaction.status === 'executed')
     .slice()
     .sort((a, b) => a.round - b.round || a.executedAt.localeCompare(b.executedAt) || a.id.localeCompare(b.id))
     .forEach((transaction) => {
+      const origin = sourceRecords.get(transaction.id)
+      const linkedTransaction = origin ? { ...transaction, origin } : transaction
       const roundTransactions = transactionsByRound.get(transaction.round) ?? []
-      roundTransactions.push(transaction)
+      roundTransactions.push(linkedTransaction)
       transactionsByRound.set(transaction.round, roundTransactions)
     })
 
