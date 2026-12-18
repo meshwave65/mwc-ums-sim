@@ -36,7 +36,7 @@ const ZERO_HASH = '0'.repeat(64)
 const VALIDATORS = ['VAL-01', 'VAL-02', 'VAL-03', 'VAL-04', 'VAL-05']
 
 function rotr(value: number, bits: number): number { return (value >>> bits) | (value << (32 - bits)) }
-function sha256(input: string): string {
+export function sha256(input: string): string {
   const bytes = new TextEncoder().encode(input)
   const words = new Uint32Array(Math.ceil((bytes.length + 9) / 64) * 16)
   for (let index = 0; index < bytes.length; index += 1) words[index >> 2] |= bytes[index] << (24 - (index % 4) * 8)
