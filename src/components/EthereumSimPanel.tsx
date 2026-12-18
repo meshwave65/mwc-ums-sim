@@ -1,0 +1,88 @@
+import { useMemo, useState } from 'react'
+import type { SimulationState } from '../simulation/types'
+import { buildEthereumSimChain, validateEthereumSimChain } from '../simulation/ethereumBlockchain'
+import { ETHEREUM_SIM_CHAIN_ID } from '../simulation/ethereumSim'
+import { formatNumber } from '../utils/format'
+
+interface Props { state: SimulationState }
+
+function shortHash(value: string): string { return `${value.slice(0, 10)}…${value.slice(-8)}` }
+
+export function EthereumSimPanel({ state }: Props) {
+  const blocks = useMemo(() => buildEthereumSimChain(state), [state])
+  const [selectedNumber, setSelectedNumber] = useState<number | null>(null)
+  const selected = selectedNumber === null ? null : blocks.find((block) => block.number === selectedNumber) ?? null
+  const validation = validateEthereumSimChain(blocks)
+  const transactionCount = blocks.reduce((total, block) => total + block.transactions.length, 0)
+  const mintedAmount = state.ethereumTransactions.reduce((total, transaction) => total + transaction.mwnAmount, 0)
+
+  return <section className="mw-blockchain-section">
+    <div className="section-heading">
+      <div><p className="eyebrow eyebrow-amber">Ledger independente · emissões MINT</p><h2>Ethereum_sim</h2></div>
+      <span className="table-note">blocos derivados das execuções registradas</span>
+    </div>
+    <div className="mw-chain-layout">
+      <div className="panel-surface mw-explorer-panel">
+        <div className="section-heading compact">
+          <div><p className="eyebrow eyebrow-amber">Block explorer</p><h3>Histórico Ethereum_sim</h3></div>
+          <span className="event-count">{blocks.length} blocos</span>
+        </div>
+        <div className="mw-table-wrap">
+          <table>
+            <thead><tr><th>Block</th><th>Type</th><th>Transactions</th><th>Timestamp</th><th>Hash</th><th>Status</th></tr></thead>
+            <tbody>
+              {blocks.slice().reverse().map((block) => (
+                <tr key={block.number} onClick={() => setSelectedNumber(block.number)}>
+                  <td><strong>Chain {block.number}</strong><small>{block.type}</small></td>
+                  <td>{block.chain}</td>
+                  <td>{formatNumber(block.transactions.length)}</td>
+                  <td>{new Date(block.timestamp).toLocaleString('pt-BR')}</td>
+                  <td className="mw-hash">{shortHash(block.hash)}</td>
+                  <td><span className="mw-status is-valid">VALID</span></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+        {selected && <div className="mw-detail">
+          <p className="eyebrow">Detalhamento · Chain {selected.number}</p>
+          <div className="mw-detail-grid">
+            <span>timestamp<strong>{new Date(selected.timestamp).toLocaleString('pt-BR')}</strong></span>
+            <span>chain_id<strong>{selected.chain_id}</strong></span>
+            <span>hash<strong>{shortHash(selected.hash)}</strong></span>
+            <span>previous_hash<strong>{shortHash(selected.previous_hash)}</strong></span>
+          </div>
+          <div className="mw-transactions">
+            <b>transactions · MINT</b>
+            {selected.transactions.length === 0 ? <span>nenhuma transação · bloco Genesis</span> : selected.transactions.map((transaction) => (
+              <span key={transaction.id}>
+                <em>{transaction.type}</em> · {transaction.owner} · {formatNumber(transaction.mwnAmount)} MWN
+                · {formatNumber(transaction.umsAmount)} UMS · {transaction.status} · {transaction.id}
+              </span>
+            ))}
+          </div>
+        </div>}
+      </div>
+      <aside className="panel-surface mw-status-panel">
+        <div className="section-heading compact">
+          <div><p className="eyebrow eyebrow-amber">Status / validação</p><h3>Integridade da cadeia</h3></div>
+          <span className={`mw-chain-dot ${validation.valid ? 'is-valid' : 'is-invalid'}`} />
+        </div>
+        <div className={`mw-chain-result ${validation.valid ? 'is-valid' : 'is-invalid'}`}>
+          <strong>{validation.valid ? 'CHAIN VALID' : 'CHAIN INVALID'}</strong><span>{validation.message}</span>
+        </div>
+        <div className="mw-metrics">
+          <div><span>Blocks</span><strong>{formatNumber(blocks.length)}</strong></div>
+          <div><span>Transactions</span><strong>{formatNumber(transactionCount)}</strong></div>
+          <div><span>MWN emitted</span><strong>{formatNumber(mintedAmount)}</strong></div>
+          <div><span>Hash</span><strong>SHA-256</strong></div>
+        </div>
+        <div className="mw-anchor">
+          <span>CHAIN_ID</span><strong>{ETHEREUM_SIM_CHAIN_ID}</strong>
+          <small>cadeia simulada independente da MWBlockchain</small>
+        </div>
+        <p className="helper-text">Esta cadeia registra as execuções MINT recebidas do Gateway. Cada bloco contém as transações executadas na rodada e seu hash é encadeado ao bloco anterior. Não representa a rede Ethereum pública.</p>
+      </aside>
+    </div>
+  </section>
+}
