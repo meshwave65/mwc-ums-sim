@@ -72,6 +72,19 @@ describe('regressão determinística do motor', () => {
     }
     expect(state.market.mwcGenerated).toBeGreaterThan(0)
     expect(state.market.reconversionCount).toBeGreaterThan(0)
+
+    const mintedIds = state.gatewayMwnEvents
+      .filter((event) => event.type === 'MINT')
+      .flatMap((event) => event.unitIds)
+    const burnedIds = state.gatewayMwnEvents
+      .filter((event) => event.type === 'BURN')
+      .flatMap((event) => event.unitIds)
+    const activeIds = state.gatewayMwnUnits.map((unit) => unit.id)
+
+    expect(new Set(mintedIds).size).toBe(mintedIds.length)
+    expect(new Set(burnedIds).size).toBe(burnedIds.length)
+    expect(burnedIds.every((id) => mintedIds.includes(id))).toBe(true)
+    expect(mintedIds.filter((id) => !burnedIds.includes(id)).sort()).toEqual(activeIds.sort())
   })
 
   it('avança uma rodada sem perder usuários ou produzir saldo negativo', () => {
