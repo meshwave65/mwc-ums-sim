@@ -49,7 +49,7 @@ describe('MWBlockchain observadora', () => {
     expect(mint?.status).toBe('executed')
     expect(block?.transactions).toContainEqual(expect.objectContaining({
       id: internalMint?.id,
-      type: 'GATEWAY_MINT_INTERNAL',
+      type: 'GATEWAY_MINT_ORDER',
       internalId: internalMint?.internalId,
     }))
     expect(block?.transactions).toContainEqual(expect.objectContaining({
