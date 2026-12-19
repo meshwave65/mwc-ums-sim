@@ -119,7 +119,8 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         market.brlReconverted += mwcUsed * config.brlPerMwc
         mwcReconvertedThisRound += mwcUsed
         addRoundEvent(events, nextRound, 'market', 'RECONVERSÃO', user.id + ' recebeu ' + restoredUms.toLocaleString('pt-BR') + ' UMS após TRANSFER/BURN externo e MINT/BURN interno de ' + mwcUsed + ' MWN.')
-      }      unmetUms = Math.max(0, usage.cost - availableCapacity)
+      }
+      unmetUms = Math.max(0, usage.cost - availableCapacity)
     }
 
     const actualUsed = Math.min(usage.cost, availableCapacity)
@@ -221,6 +222,9 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     totals,
     events: events.slice(-MAX_EVENTS),
     history: [...state.history, snapshotState({ ...state, round: nextRound, users, market, totals }, timestamp)],
+    gatewayTransactions,
+    gatewayAvailableIds,
+    gatewayNextId,
     ethereumTransactions,
     report: null,
   }
