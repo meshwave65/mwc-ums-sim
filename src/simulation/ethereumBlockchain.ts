@@ -53,7 +53,7 @@ export function buildEthereumSimChain(state: SimulationState): EthereumSimBlock[
   const sourceBlocks = buildBlockchain(state)
   const sourceRecords = new Map(
     sourceBlocks.flatMap((block) => block.transactions
-      .filter((transaction) => transaction.type === 'ETHEREUM_OPERATION')
+      .filter((transaction) => transaction.type.startsWith('ETHEREUM_'))
       .map((transaction) => [transaction.id.replace(/:ETHEREUM-RECORD$/, ''), {
         chainId: 'mwc-ums-simulator-v1',
         blockNumber: block.index,
@@ -122,7 +122,7 @@ export function validateEthereumSimChain(blocks: EthereumSimBlock[], sourceBlock
         if (!origin || origin.chainId !== 'mwc-ums-simulator-v1') return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · origem ausente ou chain_id incorreto para ${transaction.id}` }
         const sourceBlock = sourceBlocks.find((candidate) => candidate.index === origin.blockNumber)
         const sourceTransaction = sourceBlock?.transactions.find((candidate) => candidate.id === origin.transactionId)
-        if (!sourceBlock || sourceBlock.hash !== origin.blockHash || !sourceTransaction || sourceTransaction.type !== 'ETHEREUM_OPERATION') return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · referência de origem não confere para ${transaction.id}` }
+        if (!sourceBlock || sourceBlock.hash !== origin.blockHash || !sourceTransaction || !sourceTransaction.type.startsWith('ETHEREUM_')) return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · referência de origem não confere para ${transaction.id}` }
         if (sourceTransaction.user !== transaction.owner || sourceTransaction.count !== transaction.mwnAmount || sourceTransaction.assetId !== transaction.assetId || sourceTransaction.operation !== transaction.type || sourceTransaction.umsAmount !== transaction.umsAmount) return { valid: false, blockNumber: block.number, message: `CROSS-CHAIN INVALID · operação Ethereum diverge do registro MWBlockchain ${origin.transactionId}` }
       }
     }
