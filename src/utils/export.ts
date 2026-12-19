@@ -89,7 +89,7 @@ export function exportReportMarkdown(report: FinalReport): void {
           mdTable(['ID da validação', 'Critério', 'Verificação', 'Detalhe'], validationRecords.flatMap((record) => record.checks.map((check) => [
             record.id, check.id, check.passed ? 'APROVADO' : 'REPROVADO', check.message,
           ]))),
-        ].join('\\n')
+        ].join('\n')
       : 'Nenhuma conversão UMS → MWN foi submetida à validação nesta simulação.',
     '',
     '## 5. Gateway e carteira interna MWN_int',
