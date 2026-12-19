@@ -105,7 +105,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
           }))
           gatewayTransactions.push(createInternalTransaction({
             type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
-            umsAmount: config.umsPerMwc, round: nextRound, timestamp,
+            umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
           }))
           gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
         })
@@ -174,7 +174,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         }))
         const internalBurn = createInternalTransaction({
           type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
-          umsAmount: config.umsPerMwc, round: nextRound, timestamp,
+          umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
         })
         gatewayTransactions.push(internalBurn)
         gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
