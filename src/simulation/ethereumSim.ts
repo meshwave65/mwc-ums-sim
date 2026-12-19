@@ -11,6 +11,7 @@ export function executeMintOrder(order: GatewayMintOrder): EthereumSimTransactio
 
   return {
     id: order.id,
+    sequence: order.sequence,
     type: 'MINT',
     status: 'executed',
     owner: order.owner,
@@ -35,10 +36,12 @@ export function executeTransfer(input: {
   round: number
   requestedAt: string
   gatewayTransactionId?: string
+  sequence: number
 }): EthereumSimTransaction {
   if (!input.assetId || !input.from || !input.to || input.from === input.to) throw new Error('Ethereum_sim rejected TRANSFER: invalid asset or addresses')
   return {
     id: `ETHSIM-TRANSFER-R${input.round}-${globalThis.crypto.randomUUID()}`,
+    sequence: input.sequence,
     type: 'TRANSFER',
     status: 'executed',
     owner: input.owner,
@@ -69,6 +72,7 @@ export function executeBurn(input: {
   if (!input.assetId || !input.holder) throw new Error('Ethereum_sim rejected BURN: invalid asset or holder')
   return {
     id: `ETHSIM-BURN-R${input.round}-${globalThis.crypto.randomUUID()}`,
+    sequence: input.sequence,
     type: 'BURN',
     status: 'executed',
     owner: input.owner,
