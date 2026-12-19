@@ -35,6 +35,7 @@ export function createFinalReport(state: SimulationState, config: SimulationConf
     market: { ...state.market },
     totals: { ...state.totals },
     narrative,
+    validationRecords: (state.validationRecords ?? []).map((record) => ({ ...record, checks: record.checks.map((check) => ({ ...check })) })),
     config: { ...config, users: config.users.map((user) => ({ ...user })), services: config.services.map((service) => ({ ...service })) },
     events: state.events.map((event) => ({ ...event })),
     gatewayTransactions: state.gatewayTransactions.map((transaction) => ({ ...transaction })),

@@ -33,6 +33,7 @@ export function exportReportMarkdown(report: FinalReport): void {
   const createdInternalIds = gatewayMints.filter((tx) => !tx.identifierReused)
   const reusedInternalIds = gatewayMints.filter((tx) => tx.identifierReused)
   const uniqueInternalIds = new Set(gatewayMints.map((tx) => tx.internalId))
+  const validationRecords = report.validationRecords ?? []
   const lines = [
     '# Relatório geral da simulação MWN / UMS',
     '',
@@ -70,7 +71,18 @@ export function exportReportMarkdown(report: FinalReport): void {
     '',
     ...report.narrative.map((item) => `- ${item}`),
     '',
-    '## 4. Gateway e carteira interna MWN_int',
+    '## 4. Validação das conversões UMS → MWN',
+    '',
+    'Nesta versão, a validação registrada corresponde às cinco verificações contábeis determinísticas do simulador. Não houve seleção nem votação de validadores humanos independentes.',
+    '',
+    validationRecords.length
+      ? mdTable(['ID da validação', 'Rodada', 'Timestamp', 'Solicitante', 'UMS solicitadas', 'MWN solicitadas', 'Resultado', 'Critério', 'Verificação', 'Detalhe'], validationRecords.flatMap((record) => record.checks.map((check) => [
+          record.id, record.round, record.timestamp, record.requester, record.requestedUms, record.requestedMwn,
+          record.decision, check.id, check.passed ? 'APROVADO' : 'REPROVADO', check.message,
+        ])))
+      : 'Nenhuma conversão UMS → MWN foi submetida à validação nesta simulação.',
+    '',
+    '## 5. Gateway e carteira interna MWN_int',
     '',
     `Total de registros: **${report.gatewayTransactions.length}**`,
     '',
@@ -95,7 +107,7 @@ export function exportReportMarkdown(report: FinalReport): void {
       tx.sequence, tx.round, tx.timestamp, tx.type, tx.owner, tx.amount, tx.id,
     ])),
     '',
-    '## 5. MWBlockchain',
+    '## 6. MWBlockchain',
     '',
     `- **CHAIN_ID:** ${report.mwBlockchain.chainId}`,
     `- **Blocos:** ${mwBlocks.length}`,
@@ -107,13 +119,13 @@ export function exportReportMarkdown(report: FinalReport): void {
       report.mwBlockchain.valid ? 'VALID' : 'INVALID',
     ])),
     '',
-    '### 5.1. Registros de transações MWBlockchain',
+    '### 6.1. Registros de transações MWBlockchain',
     '',
     mdTable(['Bloco', 'Seq.', 'Tipo', 'Usuário', 'ID interno', 'ID externo', 'UMS', 'Quantidade', 'Detalhes', 'TX'], mwBlocks.flatMap((block) => block.transactions.map((tx) => [
       block.index, tx.sequence, tx.type, tx.user, tx.internalId, tx.assetId, tx.umsAmount, tx.count, tx.details, tx.id,
     ]))),
     '',
-    '## 6. Ethereum_sim',
+    '## 7. Ethereum_sim',
     '',
     `- **CHAIN_ID:** ${report.ethereumChain.chainId}`,
     `- **Blocos:** ${ethBlocks.length}`,
@@ -125,14 +137,14 @@ export function exportReportMarkdown(report: FinalReport): void {
       report.ethereumChain.valid ? 'VALID' : 'INVALID',
     ])),
     '',
-    '### 6.1. Log de ativos Ethereum_sim',
+    '### 7.1. Log de ativos Ethereum_sim',
     '',
     mdTable(['Seq.', 'Rodada', 'Bloco', 'Operação', 'ID interno', 'ID externo', 'Usuário', 'Origem', 'Destino / titular', 'UMS', 'MWN', 'Gateway TX', 'Bloco de origem MWBlockchain', 'Hash de origem', 'TX'], report.ethereumTransactions.map((tx) => [
       tx.sequence, tx.round, ethBlocks.find((block) => block.transactions.some((item) => item.id === tx.id))?.number,
       tx.type, tx.internalId, tx.assetId, tx.owner, tx.from, tx.to ?? tx.holder, tx.umsAmount, tx.mwnAmount, tx.gatewayTransactionId, tx.origin?.blockNumber, tx.origin?.blockHash, tx.id,
     ])),
     '',
-    '## 7. Eventos da simulação',
+    '## 8. Eventos da simulação',
     '',
     `Total de eventos registrados: **${report.events.length}**`,
     '',
@@ -140,7 +152,7 @@ export function exportReportMarkdown(report: FinalReport): void {
       event.round, event.time, event.tone, event.label, event.message,
     ])),
     '',
-    '## 8. Parâmetros econômicos de referência',
+    '## 9. Parâmetros econômicos de referência',
     '',
     `- **Conversão:** ${report.config.umsPerMwc.toLocaleString('pt-BR')} UMS = 1 MWN`,
     `- **Referência FIAT:** 1 MWN = R$ ${report.config.brlPerMwc.toFixed(2).replace('.', ',')}`,

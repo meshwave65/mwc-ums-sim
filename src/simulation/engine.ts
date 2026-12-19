@@ -2,7 +2,7 @@ import { clamp, createRandom, randomBetween } from './random'
 import { allocateInternalIdentifier, createInternalTransaction, createMintOrder, releaseInternalIdentifier } from './gateway'
 import { executeBurn, executeMintOrder, executeTransfer } from './ethereumSim'
 import { validateUmsConversion } from './validation'
-import type { EventTone, ServiceDefinition, SimulationConfig, SimulationEvent, SimulationState, UserState } from './types'
+import type { EventTone, ServiceDefinition, SimulationConfig, SimulationEvent, SimulationState, UmsConversionValidationRecord, UserState } from './types'
 
 const MAX_EVENTS = 360
 
@@ -52,6 +52,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const market = { ...state.market, mwnEthIds: [...state.market.mwnEthIds] }
   const totals = { ...state.totals }
   const events = [...state.events]
+  const validationRecords: UmsConversionValidationRecord[] = [...(state.validationRecords ?? [])]
   const gatewayTransactions = [...state.gatewayTransactions]
   const fiatTransactions = [...state.fiatTransactions]
   let gatewayNextId = state.gatewayNextId
@@ -187,6 +188,17 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         requestedMwn: conversionBlocks,
       })
 
+      validationRecords.push({
+        id: `VALIDATION-${state.simulationId}-R${nextRound}-${user.id}`,
+        round: nextRound,
+        timestamp,
+        requester: user.id,
+        requestedUms: convertedUms,
+        requestedMwn: conversionBlocks,
+        decision: validation.decision === 'approved' ? 'VALIDO' : 'REJEITADO',
+        checks: validation.checks.map((check) => ({ ...check })),
+      })
+
       if (validation.decision !== 'approved') {
         addRoundEvent(
           events,
@@ -277,6 +289,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     market,
     totals,
     events: events.slice(-MAX_EVENTS),
+    validationRecords,
     history: [...state.history, snapshotState({ ...state, round: nextRound, users, market, totals }, timestamp)],
     gatewayTransactions,
     fiatTransactions,
