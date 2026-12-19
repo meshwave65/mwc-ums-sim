@@ -15,7 +15,7 @@ import { createDefaultConfig, createInitialState } from './simulation/defaults'
 import { runRound } from './simulation/engine'
 import { createFinalReport } from './simulation/report'
 import type { SimulationConfig, SimulationState } from './simulation/types'
-import { exportReportCsv, exportReportJson } from './utils/export'
+import { exportReportCsv, exportReportJson, exportReportMarkdown } from './utils/export'
 import { enqueueBlockchainState, enqueueEthereumSimTransactions } from './persistence/sync/chainPersistence'
 import { useSupabaseAuth } from './persistence/auth/SupabaseAuthProvider'
 
@@ -108,7 +108,7 @@ function App() {
             </aside>
           </div>
           <section id="analytics" className="admin-anchor"><SimulationCharts state={state} /></section>
-          <section id="reports" className="admin-anchor"><FinalReport report={state.report} onExportJson={() => state.report && exportReportJson(state.report)} onExportCsv={() => state.report && exportReportCsv(state.report)} /></section>
+          <section id="reports" className="admin-anchor"><FinalReport report={state.report} onExportJson={() => state.report && exportReportJson(state.report)} onExportCsv={() => state.report && exportReportCsv(state.report)} onExportMarkdown={() => state.report && exportReportMarkdown(state.report)} /></section>
           <section id="settings" className="admin-anchor"><ConfigPanel config={draftConfig} onChange={setDraftConfig} onApply={applyConfig} /></section>
           <section className="admin-anchor"><MWBlockchainPanel state={state} /></section>
           <section className="admin-anchor"><EthereumSimPanel state={state} /></section>
