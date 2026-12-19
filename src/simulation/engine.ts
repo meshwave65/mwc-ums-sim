@@ -239,6 +239,8 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   totals.mwcGenerated = market.mwcGenerated
   totals.brlVolume = market.brlVolume
   const nextState: SimulationState = {
+    simulationId: state.simulationId,
+    createdAt: state.createdAt,
     round: nextRound,
     status: state.status,
     machineAnchor: state.machineAnchor,
