@@ -73,12 +73,12 @@ export function exportReportMarkdown(report: FinalReport): void {
     '',
     '## 4. Validação das conversões UMS → MWN',
     '',
-    'Nesta versão, a validação registrada corresponde às cinco verificações contábeis determinísticas do simulador. Não houve seleção nem votação de validadores humanos independentes.',
+    'Cinco nós validadores são selecionados por operação e identificados abaixo. Nesta etapa, os votos individuais ainda não são coletados; a decisão econômica continua baseada nas cinco verificações contábeis determinísticas.',
     '',
     validationRecords.length
-      ? mdTable(['ID da validação', 'Rodada', 'Timestamp', 'Solicitante', 'UMS solicitadas', 'MWN solicitadas', 'Resultado', 'Critério', 'Verificação', 'Detalhe'], validationRecords.flatMap((record) => record.checks.map((check) => [
+      ? mdTable(['ID da validação', 'Rodada', 'Timestamp', 'Solicitante', 'UMS solicitadas', 'MWN solicitadas', 'Validadores selecionados', 'Resultado', 'Critério', 'Verificação', 'Detalhe'], validationRecords.flatMap((record) => record.checks.map((check) => [
           record.id, record.round, record.timestamp, record.requester, record.requestedUms, record.requestedMwn,
-          record.decision, check.id, check.passed ? 'APROVADO' : 'REPROVADO', check.message,
+          (record.selectedValidators ?? []).map((validator) => validator.id).join(', '), record.decision, check.id, check.passed ? 'APROVADO' : 'REPROVADO', check.message,
         ])))
       : 'Nenhuma conversão UMS → MWN foi submetida à validação nesta simulação.',
     '',
