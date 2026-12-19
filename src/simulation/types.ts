@@ -180,15 +180,37 @@ export interface UserReport {
 }
 
 export interface FinalReport {
+  simulationId: string
+  startedAt: string
   round: number
   generatedAt: string
+  finishedAt: string
   users: UserReport[]
   market: MarketState
   totals: SimulationTotals
   narrative: string[]
+  gatewayTransactions: GatewayTransaction[]
+  fiatTransactions: FiatTransaction[]
+  ethereumTransactions: EthereumSimTransaction[]
+  mwBlockchain: {
+    chainId: string
+    blocks: import('./blockchain').BlockchainBlock[]
+    valid: boolean
+    validationMessage: string
+    transactionCount: number
+  }
+  ethereumChain: {
+    chainId: string
+    blocks: import('./ethereumBlockchain').EthereumSimBlock[]
+    valid: boolean
+    validationMessage: string
+    transactionCount: number
+  }
 }
 
 export interface SimulationState {
+  simulationId: string
+  createdAt: string
   round: number
   status: SimulationStatus
   machineAnchor: string
