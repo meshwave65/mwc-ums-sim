@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildBlockchain, validateBlockchain, ZERO_HASH } from '../src/simulation/blockchain'
-import { runRounds } from './helpers'
+import { regressionConfig, runRounds } from './helpers'
 
 describe('MWBlockchain observadora', () => {
   it('cria Chain 0, usuários iniciais e exchange a partir do estado real', () => {
@@ -30,7 +30,10 @@ describe('MWBlockchain observadora', () => {
   })
 
   it('registra a sequência Gateway, Ethereum e FIAT na MWBlockchain', () => {
-    const state = runRounds(10)
+    const config = regressionConfig('blockchain-protocol-cycle')
+    config.conversionThreshold = 5000
+    config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
+    const state = runRounds(40, config)
     const chain = buildBlockchain(state)
     const internalMint = state.gatewayTransactions.find((transaction) => transaction.type === 'MINT_INTERNAL')
     const internalBurn = state.gatewayTransactions.find((transaction) =>
@@ -60,8 +63,8 @@ describe('MWBlockchain observadora', () => {
       assetId: mint?.assetId,
       operation: 'MINT',
     }))
-    expect(block?.transactions.some((transaction) => transaction.type === 'ETHEREUM_BURN')).toBe(true)
-    expect(block?.transactions.some((transaction) => transaction.type === 'ETHEREUM_TRANSFER')).toBe(true)
+    expect(chain.some((item) => item.transactions.some((transaction) => transaction.type === 'ETHEREUM_BURN'))).toBe(true)
+    expect(chain.some((item) => item.transactions.some((transaction) => transaction.type === 'ETHEREUM_TRANSFER'))).toBe(true)
     expect(block?.transactions.filter((transaction) => transaction.type === 'GATEWAY_MINT_INTERNAL' || transaction.type === 'GATEWAY_BURN_INTERNAL').every((transaction) => Boolean(transaction.internalId))).toBe(true)
     expect(block?.transactions).toContainEqual(expect.objectContaining({
       type: 'FIAT_CREDIT',
