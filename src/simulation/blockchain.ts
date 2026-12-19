@@ -90,13 +90,15 @@ function roundTransactions(
   gatewayTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
     transactions.push({
       id: transaction.id,
-      type: transaction.type === 'MINT_INTERNAL' ? 'GATEWAY_MINT_INTERNAL' : 'GATEWAY_BURN_INTERNAL',
+      type: transaction.type === 'MINT_INTERNAL' ? 'GATEWAY_MINT_ORDER' : 'GATEWAY_BURN_INTERNAL',
       user: transaction.owner,
       umsAmount: transaction.umsAmount,
       count: transaction.mwnAmount,
       internalId: transaction.internalId,
       sequence: transaction.sequence,
-      details: `${transaction.type} · ${transaction.internalId} · ${transaction.umsAmount} UMS`,
+      details: transaction.type === 'MINT_INTERNAL'
+        ? `Gateway registrou ordem MINT de ${transaction.umsAmount} UMS para materializar ${transaction.mwnAmount} MWN · ID interno ${transaction.internalId} · execução registrada separadamente na Ethereum_sim`
+        : `BURN INTERNO · ${transaction.internalId} · ${transaction.umsAmount} UMS`,
     })
   })
   fiatTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
