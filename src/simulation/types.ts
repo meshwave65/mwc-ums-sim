@@ -189,6 +189,8 @@ export interface FinalReport {
   market: MarketState
   totals: SimulationTotals
   narrative: string[]
+  config: SimulationConfig
+  events: SimulationEvent[]
   gatewayTransactions: GatewayTransaction[]
   fiatTransactions: FiatTransaction[]
   ethereumTransactions: EthereumSimTransaction[]
