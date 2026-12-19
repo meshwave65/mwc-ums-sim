@@ -1,6 +1,6 @@
-import type { EthereumSimTransaction, GatewayTransaction, RoundSnapshot, SimulationState, UserState } from './types'
+import type { EthereumSimTransaction, FiatTransaction, GatewayTransaction, RoundSnapshot, SimulationState, UserState } from './types'
 
-export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT_ORDER' | 'GATEWAY_MINT_INTERNAL' | 'GATEWAY_BURN_INTERNAL' | 'ETHEREUM_OPERATION' | 'MWC_RECONVERSION'
+export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT_ORDER' | 'GATEWAY_MINT_INTERNAL' | 'GATEWAY_BURN_INTERNAL' | 'ETHEREUM_OPERATION' | 'FIAT_CREDIT' | 'FIAT_DEBIT' | 'MWC_RECONVERSION'
 
 export interface BlockchainTransaction {
   id: string
@@ -13,6 +13,7 @@ export interface BlockchainTransaction {
   assetId?: string
   operation?: string
   sequence?: number
+  brlAmount?: number
 }
 
 export interface BlockchainBlock {
@@ -76,6 +77,7 @@ function roundTransactions(
   previous: RoundSnapshot | undefined,
   gatewayTransactions: GatewayTransaction[],
   ethereumTransactions: EthereumSimTransaction[],
+  fiatTransactions: FiatTransaction[],
 ): BlockchainTransaction[] {
   const transactions: BlockchainTransaction[] = []
   snapshot.users.forEach((user) => {
@@ -95,6 +97,17 @@ function roundTransactions(
       internalId: transaction.internalId,
       sequence: transaction.sequence,
       details: `${transaction.type} · ${transaction.internalId} · ${transaction.umsAmount} UMS`,
+    })
+  })
+  fiatTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
+    transactions.push({
+      id: transaction.id,
+      type: transaction.type,
+      user: transaction.owner,
+      count: 1,
+      brlAmount: transaction.amount,
+      sequence: transaction.sequence,
+      details: transaction.type + ' · R$ ' + transaction.amount.toLocaleString('pt-BR'),
     })
   })
   ethereumTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
@@ -139,7 +152,7 @@ export function buildBlockchain(state: SimulationState): BlockchainBlock[] {
   blocks.push(createBlock(exchangeIndex, 'EXCHANGE_INIT', initial.timestamp, blocks[blocks.length - 1].hash, [], 'SYSTEM', undefined, 'EXCHANGE', { mwcAvailable: initial.market.mwcAvailable, reconversions: initial.market.mwcReconverted, brl: initial.market.brlVolume }))
   snapshots.slice(1).forEach((snapshot, roundIndex) => {
     const previous = snapshots[roundIndex]
-    const transactions = roundTransactions(snapshot, previous, state.gatewayTransactions ?? [], state.ethereumTransactions ?? [])
+    const transactions = roundTransactions(snapshot, previous, state.gatewayTransactions ?? [], state.ethereumTransactions ?? [], state.fiatTransactions ?? [])
     blocks.push(createBlock(exchangeIndex + roundIndex + 1, `ROUND_${snapshot.round}`, snapshot.timestamp, blocks[blocks.length - 1].hash, transactions, VALIDATORS[roundIndex % VALIDATORS.length]))
   })
   return blocks
