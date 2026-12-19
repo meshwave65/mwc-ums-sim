@@ -59,7 +59,8 @@ export function EthereumSimPanel({ state }: Props) {
             {selected.transactions.length === 0 ? <span>nenhuma transação · bloco Genesis</span> : selected.transactions.map((transaction) => (
               <span key={transaction.id}>
                 <em>{transaction.type}</em> · {transaction.owner} · {formatNumber(transaction.mwnAmount)} MWN
-                · {formatNumber(transaction.umsAmount)} UMS · {transaction.status} · {transaction.id}\n                <small className="mw-origin-reference">Ativo: {transaction.assetId} · titular: {transaction.holder}{transaction.from ? ` · ${transaction.from} → ${transaction.to ?? ''}` : ''}</small>
+                · {formatNumber(transaction.umsAmount)} UMS · {transaction.status} · {transaction.id}
+                <small className="mw-origin-reference">Ativo: {transaction.assetId} · titular: {transaction.holder}{transaction.from ? ` · ${transaction.from} → ${transaction.to ?? ''}` : ''}</small>
                 {transaction.origin && <small className="mw-origin-reference">
                   Origem: MWBlockchain · {transaction.origin.chainId} · bloco {transaction.origin.blockNumber}
                   <br />Registro: {transaction.origin.transactionId}
