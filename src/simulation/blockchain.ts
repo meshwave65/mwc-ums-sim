@@ -102,6 +102,7 @@ function roundTransactions(
       user: transaction.owner,
       count: transaction.mwnAmount,
       assetId: transaction.assetId,
+      umsAmount: transaction.umsAmount,
       operation: transaction.type,
       details: `${transaction.type} · ${transaction.assetId}${transaction.from ? ` · ${transaction.from} → ${transaction.to ?? ''}` : ''}`,
     })
