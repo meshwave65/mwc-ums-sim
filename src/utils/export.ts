@@ -73,7 +73,7 @@ export function exportReportMarkdown(report: FinalReport): void {
     '',
     '## 4. Validação das conversões UMS → MWN',
     '',
-    'Cinco nós validadores são selecionados por operação e identificados abaixo. Nesta etapa, os votos individuais ainda não são coletados; a decisão econômica continua baseada nas cinco verificações contábeis determinísticas.',
+    'Dois nós reais são selecionados por operação; as outras três posições são ocupadas por validadores virtuais e identificadas abaixo. Nesta etapa, os votos individuais ainda não são coletados; a decisão econômica continua baseada nas cinco verificações contábeis determinísticas.',
     '',
     validationRecords.length
       ? mdTable(['ID da validação', 'Rodada', 'Timestamp', 'Solicitante', 'UMS solicitadas', 'MWN solicitadas', 'Validadores selecionados', 'Resultado', 'Critério', 'Verificação', 'Detalhe'], validationRecords.flatMap((record) => record.checks.map((check) => [
