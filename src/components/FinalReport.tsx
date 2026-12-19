@@ -1,7 +1,7 @@
 import type { FinalReport, UserReport } from '../simulation/types'
 import { formatBrl, formatNumber, formatPercent } from '../utils/format'
 
-interface FinalReportProps { report: FinalReport | null; onExportJson: () => void; onExportCsv: () => void }
+interface FinalReportProps { report: FinalReport | null; onExportJson: () => void; onExportCsv: () => void; onExportMarkdown: () => void }
 
 function statusClass(user: UserReport): string {
   if (user.status === 'SUPERÁVIT') return 'tone-positive'
@@ -10,12 +10,12 @@ function statusClass(user: UserReport): string {
   return 'tone-neutral'
 }
 
-export function FinalReport({ report, onExportJson, onExportCsv }: FinalReportProps) {
+export function FinalReport({ report, onExportJson, onExportCsv, onExportMarkdown }: FinalReportProps) {
   if (!report) return <section className="report-placeholder panel-surface"><div className="report-placeholder-icon">▤</div><div><p className="eyebrow">Relatório final</p><h2>O fechamento aparece aqui ao parar uma simulação</h2><p>Execute algumas rodadas para consolidar a situação dos dez usuários, o retorno do mercado e o gráfico comparativo.</p></div></section>
   const maxUms = Math.max(1, ...report.users.map((user) => user.ums))
   const maxBrl = Math.max(1, ...report.users.map((user) => Math.abs(user.brl)))
   return <section className="report-section">
-    <div className="section-heading"><div><p className="eyebrow">Relatório final · rodada {formatNumber(report.round)}</p><h2>O que aconteceu com cada usuário</h2></div><div className="report-actions"><button className="button button-quiet" type="button" onClick={onExportCsv}>↓ CSV</button><button className="button button-secondary" type="button" onClick={onExportJson}>↓ JSON</button></div></div>
+    <div className="section-heading"><div><p className="eyebrow">Relatório final · rodada {formatNumber(report.round)}</p><h2>O que aconteceu com cada usuário</h2></div><div className="report-actions"><button className="button button-primary" type="button" onClick={onExportMarkdown}>↓ Markdown</button><button className="button button-quiet" type="button" onClick={onExportCsv}>↓ CSV</button><button className="button button-secondary" type="button" onClick={onExportJson}>↓ JSON</button></div></div>
     <div className="report-metrics"><div><span>Solicitados</span><strong>{formatNumber(report.totals.servicesRequested)}</strong></div><div><span>Executados</span><strong>{formatNumber(report.totals.servicesExecuted)}</strong></div><div><span>Não atendidos</span><strong className="negative-text">{formatNumber(report.totals.servicesUnmet)}</strong></div><div><span>UMS reconhecida</span><strong>{formatNumber(report.totals.umsGenerated)}</strong></div><div><span>PoUW rejeitado</span><strong className="warning-text">{formatNumber(report.totals.umsRejected)}</strong></div><div><span>MWN disponível</span><strong className="amber-text">{formatNumber(report.market.mwcAvailable)}</strong></div><div><span>MWN reconvertido</span><strong>{formatNumber(report.market.mwcReconverted)}</strong></div><div><span>BRL movimentado</span><strong>{formatBrl(report.market.brlVolume)}</strong></div></div>
     <div className="report-grid">
       <article className="panel-surface report-summary"><div className="report-summary-head"><span className="report-seal">✓</span><div><span>SIMULAÇÃO CONSOLIDADA</span><strong>{formatNumber(report.totals.servicesExecuted)} serviços processados</strong></div></div><div className="narrative-list">{report.narrative.map((line) => <p key={line}><span>—</span>{line}</p>)}</div><div className="report-warning">Modelo didático em memória. UMS, MWN e BRL são representações do protótipo e não constituem moeda, investimento ou operação financeira real.</div></article>
