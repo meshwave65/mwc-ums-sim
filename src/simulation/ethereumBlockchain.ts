@@ -66,7 +66,7 @@ export function buildEthereumSimChain(state: SimulationState): EthereumSimBlock[
   state.ethereumTransactions
     .filter((transaction) => transaction.status === 'executed')
     .slice()
-    .sort((a, b) => a.round - b.round || a.executedAt.localeCompare(b.executedAt) || a.id.localeCompare(b.id))
+    .sort((a, b) => a.round - b.round || a.sequence - b.sequence)
     .forEach((transaction) => {
       const origin = sourceRecords.get(transaction.id)
       const linkedTransaction = origin ? { ...transaction, origin } : transaction
