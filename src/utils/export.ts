@@ -33,6 +33,7 @@ export function exportReportMarkdown(report: FinalReport): void {
   const createdInternalIds = gatewayMints.filter((tx) => !tx.identifierReused)
   const reusedInternalIds = gatewayMints.filter((tx) => tx.identifierReused)
   const uniqueInternalIds = new Set(gatewayMints.map((tx) => tx.internalId))
+  const validationRecords = report.validationRecords ?? []
   const lines = [
     '# Relatório geral da simulação MWN / UMS',
     '',
@@ -74,8 +75,8 @@ export function exportReportMarkdown(report: FinalReport): void {
     '',
     'Nesta versão, a validação registrada corresponde às cinco verificações contábeis determinísticas do simulador. Não houve seleção nem votação de validadores humanos independentes.',
     '',
-    report.validationRecords.length
-      ? mdTable(['ID da validação', 'Rodada', 'Timestamp', 'Solicitante', 'UMS solicitadas', 'MWN solicitadas', 'Resultado', 'Critério', 'Verificação', 'Detalhe'], report.validationRecords.flatMap((record) => record.checks.map((check) => [
+    validationRecords.length
+      ? mdTable(['ID da validação', 'Rodada', 'Timestamp', 'Solicitante', 'UMS solicitadas', 'MWN solicitadas', 'Resultado', 'Critério', 'Verificação', 'Detalhe'], validationRecords.flatMap((record) => record.checks.map((check) => [
           record.id, record.round, record.timestamp, record.requester, record.requestedUms, record.requestedMwn,
           record.decision, check.id, check.passed ? 'APROVADO' : 'REPROVADO', check.message,
         ])))
