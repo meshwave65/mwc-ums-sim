@@ -31,6 +31,7 @@ describe('MWBlockchain observadora', () => {
 
   it('registra a sequência Gateway, Ethereum e FIAT na MWBlockchain', () => {
     const config = regressionConfig('blockchain-protocol-cycle')
+    config.initialUms = 5000
     config.conversionThreshold = 5000
     config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
     const state = runRounds(40, config)
