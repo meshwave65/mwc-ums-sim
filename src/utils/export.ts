@@ -116,9 +116,9 @@ export function exportReportMarkdown(report: FinalReport): void {
     '',
     '### 6.1. Log de ativos Ethereum_sim',
     '',
-    mdTable(['Seq.', 'Rodada', 'Bloco', 'Operação', 'ID externo', 'Usuário', 'Origem', 'Destino / titular', 'UMS', 'MWN', 'Gateway TX', 'TX'], report.ethereumTransactions.map((tx) => [
+    mdTable(['Seq.', 'Rodada', 'Bloco', 'Operação', 'ID interno', 'ID externo', 'Usuário', 'Origem', 'Destino / titular', 'UMS', 'MWN', 'Gateway TX', 'Bloco de origem MWBlockchain', 'Hash de origem', 'TX'], report.ethereumTransactions.map((tx) => [
       tx.sequence, tx.round, ethBlocks.find((block) => block.transactions.some((item) => item.id === tx.id))?.number,
-      tx.type, tx.assetId, tx.owner, tx.from, tx.to ?? tx.holder, tx.umsAmount, tx.mwnAmount, tx.gatewayTransactionId, tx.id,
+      tx.type, tx.internalId, tx.assetId, tx.owner, tx.from, tx.to ?? tx.holder, tx.umsAmount, tx.mwnAmount, tx.gatewayTransactionId, tx.origin?.blockNumber, tx.origin?.blockHash, tx.id,
     ])),
     '',
     '## 7. Eventos da simulação',
