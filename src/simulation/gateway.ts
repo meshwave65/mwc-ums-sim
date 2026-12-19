@@ -60,18 +60,10 @@ export function createInternalTransaction(input: {
   }
 }
 
-export function acquireInternalIdentifier(availableIds: string[], nextId: number): { identifier: string; availableIds: string[]; nextId: number } {
-  if (availableIds.length > 0) {
-    const [identifier, ...remaining] = availableIds
-    return { identifier, availableIds: remaining, nextId }
-  }
+export function createInternalIdentifier(nextId: number): { identifier: string; nextId: number } {
+  if (!Number.isSafeInteger(nextId) || nextId <= 0) throw new Error('Gateway requires a valid internal identifier sequence')
   return {
     identifier: `MWN-INT-${String(nextId).padStart(8, '0')}`,
-    availableIds: [],
     nextId: nextId + 1,
   }
-}
-
-export function releaseInternalIdentifier(availableIds: string[], identifier: string): string[] {
-  return availableIds.includes(identifier) ? availableIds : [...availableIds, identifier]
 }
