@@ -1,4 +1,4 @@
-import type { GatewayMintOrder } from './types'
+import type { GatewayMintOrder, GatewayTransaction } from './types'
 
 export function createMintOrder(input: {
   owner: string
@@ -32,9 +32,6 @@ export function createMintOrder(input: {
   }
 }
 
-
-import type { GatewayTransaction } from './types'
-
 export function createInternalTransaction(input: {
   type: GatewayTransaction['type']
   internalId: string
@@ -43,6 +40,7 @@ export function createInternalTransaction(input: {
   round: number
   timestamp: string
   sequence: number
+  identifierReused?: boolean
 }): GatewayTransaction {
   if (!input.owner.trim() || !input.internalId.trim()) throw new Error('Gateway transaction requires owner and internal identifier')
   if (!Number.isSafeInteger(input.umsAmount) || input.umsAmount <= 0) throw new Error('Gateway transaction requires a positive UMS amount')
@@ -57,6 +55,7 @@ export function createInternalTransaction(input: {
     mwnAmount: 1,
     round: input.round,
     timestamp: input.timestamp,
+    ...(input.type === 'MINT_INTERNAL' ? { identifierReused: input.identifierReused ?? false } : {}),
   }
 }
 
@@ -66,4 +65,22 @@ export function createInternalIdentifier(nextId: number): { identifier: string; 
     identifier: `MWN-INT-${String(nextId).padStart(8, '0')}`,
     nextId: nextId + 1,
   }
+}
+
+export function allocateInternalIdentifier(
+  nextId: number,
+  availableIds: string[],
+): { identifier: string; nextId: number; availableIds: string[]; reused: boolean } {
+  if (availableIds.length > 0) {
+    const [identifier, ...remainingIds] = availableIds
+    return { identifier, nextId, availableIds: remainingIds, reused: true }
+  }
+  const created = createInternalIdentifier(nextId)
+  return { ...created, availableIds, reused: false }
+}
+
+export function releaseInternalIdentifier(availableIds: string[], identifier: string): string[] {
+  if (!identifier.trim()) throw new Error('Gateway cannot release an empty internal identifier')
+  if (availableIds.includes(identifier)) throw new Error(`Gateway internal identifier is already available: ${identifier}`)
+  return [...availableIds, identifier]
 }
