@@ -114,10 +114,14 @@ export function validateUmsConversion(input: UmsConversionValidationInput): UmsC
     },
   ]
 
-  const ballots: ValidationBallot[] = checks.map((check, index) => ({
-    nodeType: index < 2 ? 'real' : 'virtual',
-    vote: check.passed ? 'approve' : 'reject',
-  }))
+  const operationIsValid = checks.every((check) => check.passed)
+  const ballots: ValidationBallot[] = [
+    { nodeType: 'real', vote: operationIsValid ? 'approve' : 'reject' },
+    { nodeType: 'real', vote: operationIsValid ? 'approve' : 'reject' },
+    { nodeType: 'virtual', vote: operationIsValid ? 'approve' : 'reject' },
+    { nodeType: 'virtual', vote: operationIsValid ? 'approve' : 'reject' },
+    { nodeType: 'virtual', vote: operationIsValid ? 'approve' : 'reject' },
+  ]
   const result = evaluateValidation(ballots)
 
   return { decision: result.decision, result, checks }
