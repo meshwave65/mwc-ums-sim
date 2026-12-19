@@ -60,6 +60,9 @@ describe('MWBlockchain observadora', () => {
       assetId: mint?.assetId,
       operation: 'MINT',
     }))
+    expect(block?.transactions.some((transaction) => transaction.type === 'ETHEREUM_BURN')).toBe(true)
+    expect(block?.transactions.some((transaction) => transaction.type === 'ETHEREUM_TRANSFER')).toBe(true)
+    expect(block?.transactions.filter((transaction) => transaction.type === 'GATEWAY_MINT_INTERNAL' || transaction.type === 'GATEWAY_BURN_INTERNAL').every((transaction) => Boolean(transaction.internalId))).toBe(true)
     expect(block?.transactions).toContainEqual(expect.objectContaining({
       type: 'FIAT_CREDIT',
       user: mint?.owner,
