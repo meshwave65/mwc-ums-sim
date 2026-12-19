@@ -161,6 +161,7 @@ export interface UmsConversionValidationRecord {
   requestedUms: number
   requestedMwn: number
   decision: 'VALIDO' | 'REJEITADO'
+  selectedValidators: Array<{ id: string; nodeType: 'real' | 'virtual' }>
   checks: Array<{ id: string; passed: boolean; message: string }>
 }
 
