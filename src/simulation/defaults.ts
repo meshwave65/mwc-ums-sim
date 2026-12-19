@@ -82,6 +82,7 @@ export function createInitialState(config: SimulationConfig): SimulationState {
     market,
     totals,
     events: [],
+    validationRecords: [],
     history: [{ round: 0, timestamp: createdAt, users: users.map((user) => ({ ...user })), market: { ...market }, totals: { ...totals } }],
     gatewayTransactions: [],
     fiatTransactions: [],
