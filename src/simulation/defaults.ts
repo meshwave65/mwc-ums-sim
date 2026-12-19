@@ -1,5 +1,6 @@
 import type { MarketState, ServiceDefinition, SimulationConfig, SimulationState, SimulationTotals, UserState } from './types'
 import { createMachineAnchor } from './blockchain'
+import { createRandom } from './random'
 
 export const DEFAULT_PROFILES = [20, -10, 5, -25, 15, -5, 30, -15, 10, -20]
 
@@ -72,6 +73,12 @@ export function createInitialState(config: SimulationConfig): SimulationState {
   const market = createInitialMarket()
   const totals = createInitialTotals()
   const createdAt = new Date().toISOString()
+  const validatorQueue = config.users.map((user) => user.id)
+  const random = createRandom(config.seed || `${createdAt}:${globalThis.crypto.randomUUID()}`)
+  for (let index = validatorQueue.length - 1; index > 0; index -= 1) {
+    const target = Math.floor(random() * (index + 1))
+    ;[validatorQueue[index], validatorQueue[target]] = [validatorQueue[target], validatorQueue[index]]
+  }
   return {
     simulationId: `SIM-${createdAt.replace(/[-:.TZ]/g, '')}-${globalThis.crypto.randomUUID()}`,
     createdAt,
@@ -83,6 +90,7 @@ export function createInitialState(config: SimulationConfig): SimulationState {
     totals,
     events: [],
     validationRecords: [],
+    validatorQueue,
     history: [{ round: 0, timestamp: createdAt, users: users.map((user) => ({ ...user })), market: { ...market }, totals: { ...totals } }],
     gatewayTransactions: [],
     fiatTransactions: [],
