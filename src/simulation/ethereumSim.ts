@@ -68,6 +68,7 @@ export function executeBurn(input: {
   round: number
   requestedAt: string
   gatewayTransactionId?: string
+  sequence: number
 }): EthereumSimTransaction {
   if (!input.assetId || !input.holder) throw new Error('Ethereum_sim rejected BURN: invalid asset or holder')
   return {
