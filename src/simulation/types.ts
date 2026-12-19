@@ -81,6 +81,7 @@ export interface SimulationTotals {
 
 export interface GatewayMintOrder {
   id: string
+  sequence: number
   type: 'MINT'
   owner: string
   umsAmount: number
@@ -99,6 +100,7 @@ export interface EthereumSimOrigin {
 
 export interface GatewayTransaction {
   id: string
+  sequence: number
   type: 'MINT_INTERNAL' | 'BURN_INTERNAL'
   internalId: string
   owner: string
@@ -111,6 +113,7 @@ export interface GatewayTransaction {
 export interface EthereumSimTransaction {
   origin?: EthereumSimOrigin
   id: string
+  sequence: number
   type: 'MINT' | 'TRANSFER' | 'BURN'
   status: 'executed'
   owner: string
@@ -184,6 +187,7 @@ export interface SimulationState {
   gatewayTransactions: GatewayTransaction[]
   gatewayAvailableIds: string[]
   gatewayNextId: number
+  nextTransactionSequence: number
   ethereumTransactions: EthereumSimTransaction[]
   report: FinalReport | null
 }
