@@ -128,6 +128,7 @@ export interface EthereumSimTransaction {
   type: 'MINT' | 'TRANSFER' | 'BURN'
   status: 'executed'
   owner: string
+  internalId?: string
   assetId: string
   holder: string
   from?: string
