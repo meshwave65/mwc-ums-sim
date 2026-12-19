@@ -56,7 +56,7 @@ describe('MWBlockchain observadora', () => {
     }))
     expect(block?.transactions).toContainEqual(expect.objectContaining({
       id: `${mint?.id}:ETHEREUM-RECORD`,
-      type: 'ETHEREUM_OPERATION',
+      type: 'ETHEREUM_MINT',
       assetId: mint?.assetId,
       operation: 'MINT',
     }))
