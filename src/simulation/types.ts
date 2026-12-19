@@ -153,6 +153,17 @@ export interface SimulationEvent {
   message: string
 }
 
+export interface UmsConversionValidationRecord {
+  id: string
+  round: number
+  timestamp: string
+  requester: string
+  requestedUms: number
+  requestedMwn: number
+  decision: 'VALIDO' | 'REJEITADO'
+  checks: Array<{ id: string; passed: boolean; message: string }>
+}
+
 export interface RoundSnapshot {
   round: number
   timestamp: string
@@ -189,6 +200,7 @@ export interface FinalReport {
   market: MarketState
   totals: SimulationTotals
   narrative: string[]
+  validationRecords: UmsConversionValidationRecord[]
   config: SimulationConfig
   events: SimulationEvent[]
   gatewayTransactions: GatewayTransaction[]
@@ -220,6 +232,7 @@ export interface SimulationState {
   market: MarketState
   totals: SimulationTotals
   events: SimulationEvent[]
+  validationRecords: UmsConversionValidationRecord[]
   history: RoundSnapshot[]
   gatewayTransactions: GatewayTransaction[]
   fiatTransactions: FiatTransaction[]
