@@ -7,6 +7,30 @@ export interface ValidationBallot {
   vote: ValidationVote
 }
 
+export interface SimulatedValidatorVote extends ValidationBallot {
+  id: string
+  timestamp: string
+  weight: number
+}
+
+/** Gera um voto independente e reproduzível para cada posição de validação. */
+export function simulateValidatorVotes(
+  validators: Array<{ id: string; nodeType: ValidationNodeType }>,
+  random: () => number,
+  timestamp: string,
+): SimulatedValidatorVote[] {
+  const outcomes: ValidationVote[] = ['approve', 'reject', 'inconclusive', 'no_response']
+  return validators.map((validator) => {
+    const vote = outcomes[Math.min(outcomes.length - 1, Math.floor(random() * outcomes.length))]
+    return {
+      ...validator,
+      vote,
+      timestamp,
+      weight: validator.nodeType === 'real' ? REAL_NODE_WEIGHT : VIRTUAL_NODE_WEIGHT,
+    }
+  })
+}
+
 export interface ValidationResult {
   decision: ValidationDecision
   validVotes: number
