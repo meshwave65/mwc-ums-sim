@@ -191,7 +191,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
 
       const eligibleNodeIds = new Set(users.map((node) => node.id))
       validatorQueue = [...validatorQueue.filter((id) => eligibleNodeIds.has(id)), ...users.map((node) => node.id).filter((id) => !validatorQueue.includes(id))]
-      const selectedRealIds = validatorQueue.slice(0, Math.min(5, validatorQueue.length))
+      const selectedRealIds = validatorQueue.slice(0, Math.min(2, validatorQueue.length))
       validatorQueue = [...validatorQueue.slice(selectedRealIds.length), ...selectedRealIds]
       const selectedValidators = [
         ...selectedRealIds.map((id) => ({ id, nodeType: 'real' as const })),
