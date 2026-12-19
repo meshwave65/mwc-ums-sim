@@ -7,6 +7,7 @@ export function createMintOrder(input: {
   mwnAmount: number
   round: number
   requestedAt: string
+  sequence?: number
 }): GatewayMintOrder {
   if (!input.owner.trim()) throw new Error('MINT order requires an owner')
   if (!Number.isFinite(input.availableUms) || input.availableUms < 0) throw new Error('Gateway requires a valid UMS wallet balance')
@@ -17,6 +18,7 @@ export function createMintOrder(input: {
 
   return {
     id: `ETHSIM-MINT-R${input.round}-${encodeURIComponent(input.owner)}-${globalThis.crypto.randomUUID()}`,
+    sequence: input.sequence ?? 0,
     type: 'MINT',
     owner: input.owner,
     umsAmount: input.umsAmount,
@@ -37,12 +39,14 @@ export function createInternalTransaction(input: {
   umsAmount: number
   round: number
   timestamp: string
+  sequence: number
 }): GatewayTransaction {
   if (!input.owner.trim() || !input.internalId.trim()) throw new Error('Gateway transaction requires owner and internal identifier')
   if (!Number.isSafeInteger(input.umsAmount) || input.umsAmount <= 0) throw new Error('Gateway transaction requires a positive UMS amount')
   if (!Number.isSafeInteger(input.round) || input.round <= 0) throw new Error('Gateway transaction requires a valid round')
   return {
     id: `GATEWAY-${input.type}-R${input.round}-${globalThis.crypto.randomUUID()}`,
+    sequence: input.sequence,
     type: input.type,
     internalId: input.internalId,
     owner: input.owner,
