@@ -15,6 +15,7 @@ export function executeMintOrder(order: GatewayMintOrder): EthereumSimTransactio
     type: 'MINT',
     status: 'executed',
     owner: order.owner,
+    internalId: order.internalId,
     assetId: `MWN-ETH-${globalThis.crypto.randomUUID()}`,
     holder: 'MARKET',
     umsAmount: order.umsAmount,
