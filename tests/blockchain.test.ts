@@ -29,21 +29,41 @@ describe('MWBlockchain observadora', () => {
     expect(validateBlockchain(chain)).toEqual({ valid: true, message: 'CHAIN VALID · integridade verificada desde Chain 0' })
   })
 
-  it('registra a ordem MINT do Gateway na MWBlockchain e mantém a execução na Ethereum_sim', () => {
+  it('registra a sequência Gateway, Ethereum e FIAT na MWBlockchain', () => {
     const state = runRounds(10)
     const chain = buildBlockchain(state)
-    const mint = state.ethereumTransactions[0]
-    const block = chain.find((item) => item.type === `ROUND_${mint.round}`)
+    const internalMint = state.gatewayTransactions.find((transaction) => transaction.type === 'MINT_INTERNAL')
+    const internalBurn = state.gatewayTransactions.find((transaction) =>
+      transaction.type === 'BURN_INTERNAL' && transaction.internalId === internalMint?.internalId && transaction.round === internalMint?.round,
+    )
+    const mint = state.ethereumTransactions.find((transaction) => transaction.type === 'MINT' && transaction.gatewayTransactionId === internalBurn?.id)
+    const block = chain.find((item) => item.type === `ROUND_${mint?.round}`)
 
+    expect(internalMint).toBeDefined()
+    expect(internalBurn).toBeDefined()
     expect(mint).toBeDefined()
-    expect(mint.executor).toBe('Ethereum_sim')
-    expect(mint.status).toBe('executed')
+    expect(mint?.executor).toBe('Ethereum_sim')
+    expect(mint?.status).toBe('executed')
     expect(block?.transactions).toContainEqual(expect.objectContaining({
-      id: `${mint.id}:GATEWAY-ORDER`,
-      type: 'GATEWAY_MINT_ORDER',
-      user: mint.owner,
-      count: mint.mwnAmount,
-      details: expect.stringContaining('execução registrada separadamente na Ethereum_sim'),
+      id: internalMint?.id,
+      type: 'GATEWAY_MINT_INTERNAL',
+      internalId: internalMint?.internalId,
+    }))
+    expect(block?.transactions).toContainEqual(expect.objectContaining({
+      id: internalBurn?.id,
+      type: 'GATEWAY_BURN_INTERNAL',
+      internalId: internalBurn?.internalId,
+    }))
+    expect(block?.transactions).toContainEqual(expect.objectContaining({
+      id: `${mint?.id}:ETHEREUM-RECORD`,
+      type: 'ETHEREUM_OPERATION',
+      assetId: mint?.assetId,
+      operation: 'MINT',
+    }))
+    expect(block?.transactions).toContainEqual(expect.objectContaining({
+      type: 'FIAT_CREDIT',
+      user: mint?.owner,
+      brlAmount: 1,
     }))
   })
 
