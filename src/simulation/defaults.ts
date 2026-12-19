@@ -71,7 +71,10 @@ export function createInitialState(config: SimulationConfig): SimulationState {
   const users = config.users.map((user) => createInitialUser(user.id, user.profile, config.initialUms))
   const market = createInitialMarket()
   const totals = createInitialTotals()
+  const createdAt = new Date().toISOString()
   return {
+    simulationId: `SIM-${createdAt.replace(/[-:.TZ]/g, '')}-${globalThis.crypto.randomUUID()}`,
+    createdAt,
     round: 0,
     status: 'idle',
     machineAnchor: createMachineAnchor(),
@@ -79,7 +82,7 @@ export function createInitialState(config: SimulationConfig): SimulationState {
     market,
     totals,
     events: [],
-    history: [{ round: 0, timestamp: new Date().toISOString(), users: users.map((user) => ({ ...user })), market: { ...market }, totals: { ...totals } }],
+    history: [{ round: 0, timestamp: createdAt, users: users.map((user) => ({ ...user })), market: { ...market }, totals: { ...totals } }],
     gatewayTransactions: [],
     fiatTransactions: [],
     gatewayNextId: 1,
