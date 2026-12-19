@@ -182,14 +182,10 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
           type: 'MINT_INTERNAL', internalId: allocated.identifier, owner: user.id,
           umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
         }))
-        const internalBurn = createInternalTransaction({
-          type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
-          umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
-        })
-        gatewayTransactions.push(internalBurn)
-        gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
+        const internalMint = gatewayTransactions[gatewayTransactions.length - 1]
         const mintOrder = createMintOrder({
           owner: user.id,
+          internalId: allocated.identifier,
           availableUms: user.ums - index * config.umsPerMwc,
           umsAmount: config.umsPerMwc,
           mwnAmount: 1,
@@ -198,7 +194,13 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
           sequence: nextTransactionSequence++,
         })
         const mintTransaction = executeMintOrder(mintOrder)
-        ethereumTransactions.push({ ...mintTransaction, gatewayTransactionId: internalBurn.id })
+        ethereumTransactions.push({ ...mintTransaction, gatewayTransactionId: internalMint.id })
+        const internalBurn = createInternalTransaction({
+          type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
+          umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
+        })
+        gatewayTransactions.push(internalBurn)
+        gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
         fiatTransactions.push({
           id: `FIAT-CREDIT-R${nextRound}-${globalThis.crypto.randomUUID()}`,
           sequence: nextTransactionSequence++,
