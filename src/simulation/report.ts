@@ -39,7 +39,7 @@ export function createFinalReport(state: SimulationState, config: SimulationConf
     events: state.events.map((event) => ({ ...event })),
     gatewayTransactions: state.gatewayTransactions.map((transaction) => ({ ...transaction })),
     fiatTransactions: state.fiatTransactions.map((transaction) => ({ ...transaction })),
-    ethereumTransactions: state.ethereumTransactions.map((transaction) => ({ ...transaction })),
+    ethereumTransactions: ethBlocks.flatMap((block) => block.transactions.map((transaction) => ({ ...transaction }))),
     mwBlockchain: {
       chainId: 'mwc-ums-simulator-v1',
       blocks: mwBlocks,
