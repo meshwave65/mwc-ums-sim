@@ -14,6 +14,29 @@ export interface ValidationResult {
   rejectionWeight: number
 }
 
+export interface UmsConversionValidationInput {
+  generated: number
+  validated: number
+  used: number
+  previouslyConverted: number
+  currentBalance: number
+  requestedUms: number
+  umsPerMwn: number
+  requestedMwn: number
+}
+
+export interface UmsConversionValidationCheck {
+  id: string
+  passed: boolean
+  message: string
+}
+
+export interface UmsConversionValidation {
+  decision: ValidationDecision
+  result: ValidationResult
+  checks: UmsConversionValidationCheck[]
+}
+
 const MIN_VALID_VOTES = 3
 const REAL_NODE_WEIGHT = 2
 const VIRTUAL_NODE_WEIGHT = 1
@@ -44,4 +67,62 @@ export function evaluateValidation(ballots: ValidationBallot[]): ValidationResul
   }
 
   return { decision, validVotes, approvalWeight, rejectionWeight }
+}
+
+/**
+ * Valida uma conversão UMS → MWN usando dados contábeis efetivos do nó.
+ * As cinco posições representam verificações determinísticas do simulador;
+ * não representam, nesta etapa, cinco participantes humanos independentes.
+ */
+export function validateUmsConversion(input: UmsConversionValidationInput): UmsConversionValidation {
+  const earnedSurplus = input.generated - input.used - input.previouslyConverted
+  const checks: UmsConversionValidationCheck[] = [
+    {
+      id: 'generated',
+      passed: input.generated > 0,
+      message: input.generated > 0 ? 'O nó possui UMS geradas.' : 'Não há UMS geradas pelo nó.',
+    },
+    {
+      id: 'accounting',
+      passed: input.generated === input.validated,
+      message: input.generated === input.validated ? 'Geração e validação contábil conferem.' : 'Geração e validação contábil divergem.',
+    },
+    {
+      id: 'earned-surplus',
+      passed: earnedSurplus >= input.requestedUms && input.requestedUms > 0,
+      message: earnedSurplus >= input.requestedUms && input.requestedUms > 0
+        ? 'O excedente produzido cobre a conversão solicitada.'
+        : 'O excedente produzido não cobre a conversão solicitada.',
+    },
+    {
+      id: 'balance',
+      passed: input.currentBalance >= input.requestedUms,
+      message: input.currentBalance >= input.requestedUms
+        ? 'O saldo disponível cobre a conversão.'
+        : 'O saldo disponível é insuficiente.',
+    },
+    {
+      id: 'conversion-amount',
+      passed: input.umsPerMwn > 0
+        && input.requestedMwn > 0
+        && input.requestedUms === input.requestedMwn * input.umsPerMwn,
+      message: input.umsPerMwn > 0
+        && input.requestedMwn > 0
+        && input.requestedUms === input.requestedMwn * input.umsPerMwn
+        ? 'A quantidade UMS/MWN da ordem confere.'
+        : 'A quantidade UMS/MWN da ordem é inconsistente.',
+    },
+  ]
+
+  const operationIsValid = checks.every((check) => check.passed)
+  const ballots: ValidationBallot[] = [
+    { nodeType: 'real', vote: operationIsValid ? 'approve' : 'reject' },
+    { nodeType: 'real', vote: operationIsValid ? 'approve' : 'reject' },
+    { nodeType: 'virtual', vote: operationIsValid ? 'approve' : 'reject' },
+    { nodeType: 'virtual', vote: operationIsValid ? 'approve' : 'reject' },
+    { nodeType: 'virtual', vote: operationIsValid ? 'approve' : 'reject' },
+  ]
+  const result = evaluateValidation(ballots)
+
+  return { decision: result.decision, result, checks }
 }

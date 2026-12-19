@@ -1,6 +1,7 @@
 import { clamp, createRandom, randomBetween } from './random'
 import { allocateInternalIdentifier, createInternalTransaction, createMintOrder, releaseInternalIdentifier } from './gateway'
 import { executeBurn, executeMintOrder, executeTransfer } from './ethereumSim'
+import { validateUmsConversion } from './validation'
 import type { EventTone, ServiceDefinition, SimulationConfig, SimulationEvent, SimulationState, UserState } from './types'
 
 const MAX_EVENTS = 360
@@ -175,6 +176,33 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     const conversionBlocks = Math.max(0, Math.floor((user.ums - conversionThreshold) / Math.max(1, config.umsPerMwc)))
     if (conversionBlocks > 0) {
       const convertedUms = conversionBlocks * config.umsPerMwc
+      const validation = validateUmsConversion({
+        generated: user.generated,
+        validated: user.validated,
+        used: user.used,
+        previouslyConverted: user.mwcCreated * config.umsPerMwc,
+        currentBalance: user.ums,
+        requestedUms: convertedUms,
+        umsPerMwn: config.umsPerMwc,
+        requestedMwn: conversionBlocks,
+      })
+
+      if (validation.decision !== 'approved') {
+        addRoundEvent(
+          events,
+          nextRound,
+          'danger',
+          'CONVERSÃO REJEITADA',
+          `${user.id}: conversão de ${convertedUms.toLocaleString('pt-BR')} UMS bloqueada. ${validation.checks.filter((check) => !check.passed).map((check) => check.message).join(' ')}`,
+        )
+      } else {
+      addRoundEvent(
+        events,
+        nextRound,
+        'success',
+        'VALIDAÇÃO UMS → MWN',
+        `${user.id}: operação aprovada por 5 verificações; peso favorável ${validation.result.approvalWeight}.`,
+      )
       for (let index = 0; index < conversionBlocks; index += 1) {
         const allocated = allocateInternalIdentifier(gatewayNextId, gatewayAvailableIds)
         gatewayNextId = allocated.nextId
@@ -226,6 +254,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
       totals.mwcGenerated += conversionBlocks
       totals.brlVolume += conversionBlocks * config.brlPerMwc
       addRoundEvent(events, nextRound, 'market', 'UMS → MWN', `${user.id}: MINT executado pelo Ethereum_sim — ${convertedUms.toLocaleString('pt-BR')} UMS materializadas em ${conversionBlocks} MWN.`)
+      }
     }
 
     if (unmetUms > 0) user.status = 'NÃO ATENDIDO'

@@ -64,3 +64,75 @@ describe('validação ponderada de conversões e reconversões', () => {
     expect(result).toEqual({ decision: 'approved', validVotes: 3, approvalWeight: 2, rejectionWeight: 1 })
   })
 })
+
+
+describe('validação material de conversão UMS → MWN', () => {
+  const validOperation = {
+    generated: 5000,
+    validated: 5000,
+    used: 3000,
+    previouslyConverted: 0,
+    currentBalance: 12000,
+    requestedUms: 2000,
+    umsPerMwn: 1000,
+    requestedMwn: 2,
+  }
+
+  it('aprova quando geração, saldo, excedente e quantidade conferem', async () => {
+    const { validateUmsConversion } = await import('../src/simulation/validation')
+    const result = validateUmsConversion(validOperation)
+
+    expect(result.decision).toBe('approved')
+    expect(result.checks).toHaveLength(5)
+    expect(result.checks.every((check) => check.passed)).toBe(true)
+    expect(result.result.approvalWeight).toBe(7)
+  })
+
+  it('rejeita conversão maior que o excedente efetivamente produzido', async () => {
+    const { validateUmsConversion } = await import('../src/simulation/validation')
+    const result = validateUmsConversion({ ...validOperation, requestedUms: 3000, requestedMwn: 3 })
+
+    expect(result.decision).toBe('rejected')
+    expect(result.checks.find((check) => check.id === 'earned-surplus')?.passed).toBe(false)
+  })
+
+  it('desconsidera a dotação inicial: saldo alto não substitui excedente produzido', async () => {
+    const { validateUmsConversion } = await import('../src/simulation/validation')
+    const result = validateUmsConversion({
+      ...validOperation,
+      generated: 500,
+      validated: 500,
+      used: 0,
+      currentBalance: 10500,
+      requestedUms: 1000,
+      requestedMwn: 1,
+    })
+
+    expect(result.decision).toBe('rejected')
+    expect(result.checks.find((check) => check.id === 'earned-surplus')?.passed).toBe(false)
+  })
+
+  it('desconta conversões anteriores para impedir reutilização do mesmo excedente', async () => {
+    const { validateUmsConversion } = await import('../src/simulation/validation')
+    const result = validateUmsConversion({
+      ...validOperation,
+      generated: 5000,
+      validated: 5000,
+      used: 1000,
+      previouslyConverted: 3000,
+      requestedUms: 2000,
+      requestedMwn: 2,
+    })
+
+    expect(result.decision).toBe('rejected')
+    expect(result.checks.find((check) => check.id === 'earned-surplus')?.passed).toBe(false)
+  })
+
+  it('rejeita divergência entre geração registrada e geração validada', async () => {
+    const { validateUmsConversion } = await import('../src/simulation/validation')
+    const result = validateUmsConversion({ ...validOperation, validated: 4999 })
+
+    expect(result.decision).toBe('rejected')
+    expect(result.checks.find((check) => check.id === 'accounting')?.passed).toBe(false)
+  })
+})
