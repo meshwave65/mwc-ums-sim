@@ -16,7 +16,7 @@ describe('contrato inicial do simulador', () => {
       'USER-06', 'USER-07', 'USER-08', 'USER-09', 'USER-10',
     ])
     expect(state.users.every((user) => user.ums === 10_000 && user.brl === 0)).toBe(true)
-    expect(state.market).toEqual({ mwcAvailable: 0, mwcGenerated: 0, mwcReconverted: 0, reconversionCount: 0, brlReference: 0, brlGenerated: 0, brlReconverted: 0, brlVolume: 0 })
+    expect(state.market).toEqual({ mwnEthIds: [], mwcAvailable: 0, mwcGenerated: 0, mwcReconverted: 0, reconversionCount: 0, brlReference: 0, brlGenerated: 0, brlReconverted: 0, brlVolume: 0 })
     expect(state.totals).toEqual({ servicesRequested: 0, servicesExecuted: 0, servicesUnmet: 0, umsGenerated: 0, umsUsed: 0, umsRejected: 0, mwcGenerated: 0, mwcReconverted: 0, brlVolume: 0 })
     expect(state.machineAnchor).toMatch(/^[A-F0-9]{64}$/)
   })
@@ -37,10 +37,13 @@ describe('regressão determinística do motor', () => {
 
   it('encaminha cada MINT do motor ao Ethereum_sim sem alterar o resultado econômico', () => {
     const state = runRounds(10)
-    const mintedMwn = state.ethereumTransactions.reduce((total, transaction) => total + transaction.mwnAmount, 0)
+    const mintedMwn = state.ethereumTransactions.filter((transaction) => transaction.type === 'MINT').reduce((total, transaction) => total + transaction.mwnAmount, 0)
 
     expect(state.ethereumTransactions.length).toBeGreaterThan(0)
-    expect(state.ethereumTransactions.every((transaction) => transaction.type === 'MINT' && transaction.status === 'executed')).toBe(true)
+    expect(state.ethereumTransactions.some((transaction) => transaction.type === 'MINT')).toBe(true)
+    expect(state.ethereumTransactions.every((transaction) => transaction.status === 'executed')).toBe(true)
+    expect(state.gatewayTransactions.filter((transaction) => transaction.type === 'MINT_INTERNAL')).toHaveLength(state.gatewayTransactions.filter((transaction) => transaction.type === 'BURN_INTERNAL').length)
+    expect(state.market.mwnEthIds).toHaveLength(state.market.mwcAvailable)
     expect(state.ethereumTransactions.every((transaction) => transaction.executor === 'Ethereum_sim' && transaction.requestedBy === 'GATEWAY')).toBe(true)
     expect(mintedMwn).toBe(state.totals.mwcGenerated)
   })
@@ -52,13 +55,13 @@ describe('regressão determinística do motor', () => {
     for (let index = 0; index < 40; index += 1) {
       const previousCount = state.market.reconversionCount
       const previousMwcReconverted = state.market.mwcReconverted
-      const previousMintCount = state.ethereumTransactions.length
+      const previousTransactionCount = state.ethereumTransactions.length
       state = runRound(state, config)
       const reconversionsThisRound = state.users.filter((user) => user.lastMwcUsed > 0).length
       expect(state.market.reconversionCount - previousCount).toBe(reconversionsThisRound)
       expect(state.market.mwcReconverted).toBe(state.users.reduce((total, user) => total + user.mwcUsed, 0))
       expect(state.market.brlReconverted).toBe(state.market.mwcReconverted * config.brlPerMwc)
-      if (state.ethereumTransactions.length > previousMintCount && reconversionsThisRound === 0) {
+      if (state.ethereumTransactions.length > previousTransactionCount && reconversionsThisRound === 0) {
         expect(state.market.reconversionCount).toBe(previousCount)
         expect(state.market.mwcReconverted).toBe(previousMwcReconverted)
       }
