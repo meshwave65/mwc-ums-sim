@@ -224,7 +224,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         nextRound,
         'success',
         'VALIDAÇÃO UMS → MWN',
-        `${user.id}: operação aprovada por 5 verificações; peso favorável ${validation.result.approvalWeight}.`,
+        `${user.id}: operação aprovada pelas cinco verificações materiais; nós selecionados: ${selectedValidators.map((validator) => validator.id).join(', ')}.`,
       )
       for (let index = 0; index < conversionBlocks; index += 1) {
         const allocated = allocateInternalIdentifier(gatewayNextId, gatewayAvailableIds)
