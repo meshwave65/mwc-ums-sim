@@ -14,6 +14,8 @@ export function executeMintOrder(order: GatewayMintOrder): EthereumSimTransactio
     type: 'MINT',
     status: 'executed',
     owner: order.owner,
+    assetId: `MWN-ETH-${globalThis.crypto.randomUUID()}`,
+    holder: 'MARKET',
     umsAmount: order.umsAmount,
     mwnAmount: order.mwnAmount,
     round: order.round,
@@ -21,5 +23,65 @@ export function executeMintOrder(order: GatewayMintOrder): EthereumSimTransactio
     executedAt: new Date().toISOString(),
     executor: 'Ethereum_sim',
     requestedBy: order.requestedBy,
+  }
+}
+
+
+export function executeTransfer(input: {
+  assetId: string
+  owner: string
+  from: string
+  to: string
+  round: number
+  requestedAt: string
+  gatewayTransactionId?: string
+}): EthereumSimTransaction {
+  if (!input.assetId || !input.from || !input.to || input.from === input.to) throw new Error('Ethereum_sim rejected TRANSFER: invalid asset or addresses')
+  return {
+    id: `ETHSIM-TRANSFER-R${input.round}-${globalThis.crypto.randomUUID()}`,
+    type: 'TRANSFER',
+    status: 'executed',
+    owner: input.owner,
+    assetId: input.assetId,
+    holder: input.to,
+    from: input.from,
+    to: input.to,
+    gatewayTransactionId: input.gatewayTransactionId,
+    umsAmount: 0,
+    mwnAmount: 1,
+    round: input.round,
+    requestedAt: input.requestedAt,
+    executedAt: new Date().toISOString(),
+    executor: 'Ethereum_sim',
+    requestedBy: 'GATEWAY',
+  }
+}
+
+export function executeBurn(input: {
+  assetId: string
+  owner: string
+  holder: string
+  umsAmount: number
+  round: number
+  requestedAt: string
+  gatewayTransactionId?: string
+}): EthereumSimTransaction {
+  if (!input.assetId || !input.holder) throw new Error('Ethereum_sim rejected BURN: invalid asset or holder')
+  return {
+    id: `ETHSIM-BURN-R${input.round}-${globalThis.crypto.randomUUID()}`,
+    type: 'BURN',
+    status: 'executed',
+    owner: input.owner,
+    assetId: input.assetId,
+    holder: 'BURNED',
+    from: input.holder,
+    gatewayTransactionId: input.gatewayTransactionId,
+    umsAmount: input.umsAmount,
+    mwnAmount: 1,
+    round: input.round,
+    requestedAt: input.requestedAt,
+    executedAt: new Date().toISOString(),
+    executor: 'Ethereum_sim',
+    requestedBy: 'GATEWAY',
   }
 }
