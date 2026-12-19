@@ -18,6 +18,7 @@ function rehashEthereumChain(blocks: EthereumSimBlock[]): EthereumSimBlock[] {
 describe('Ethereum_sim · cadeia independente', () => {
   it('cria Genesis e blocos com as emissões MINT executadas', () => {
     const config = regressionConfig('ethereum-chain-cycle')
+    config.initialUms = 5000
     config.conversionThreshold = 5000
     config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
     const state = runRounds(40, config)
