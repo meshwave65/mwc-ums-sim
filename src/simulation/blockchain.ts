@@ -1,6 +1,6 @@
-import type { EthereumSimTransaction, RoundSnapshot, SimulationState, UserState } from './types'
+import type { EthereumSimTransaction, GatewayTransaction, RoundSnapshot, SimulationState, UserState } from './types'
 
-export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT_ORDER' | 'MWC_RECONVERSION'
+export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT_ORDER' | 'GATEWAY_MINT_INTERNAL' | 'GATEWAY_BURN_INTERNAL' | 'ETHEREUM_OPERATION' | 'MWC_RECONVERSION'
 
 export interface BlockchainTransaction {
   id: string
@@ -9,6 +9,9 @@ export interface BlockchainTransaction {
   umsAmount?: number
   count: number
   details: string
+  internalId?: string
+  assetId?: string
+  operation?: string
 }
 
 export interface BlockchainBlock {
@@ -67,23 +70,40 @@ function createBlock(index: number, type: string, timestamp: string, previousHas
 function diff(current: UserState, previous?: UserState): { service: number; pouw: number; reconversion: number } {
   return { service: current.servicesExecuted - (previous?.servicesExecuted ?? 0), pouw: current.validated - (previous?.validated ?? 0), reconversion: current.mwcUsed - (previous?.mwcUsed ?? 0) }
 }
-function roundTransactions(snapshot: RoundSnapshot, previous: RoundSnapshot | undefined, mintTransactions: EthereumSimTransaction[]): BlockchainTransaction[] {
+function roundTransactions(
+  snapshot: RoundSnapshot,
+  previous: RoundSnapshot | undefined,
+  gatewayTransactions: GatewayTransaction[],
+  ethereumTransactions: EthereumSimTransaction[],
+): BlockchainTransaction[] {
   const transactions: BlockchainTransaction[] = []
   snapshot.users.forEach((user) => {
     const prior = previous?.users.find((item) => item.id === user.id)
     const changes = diff(user, prior)
-    if (changes.service > 0) transactions.push({ id: `TX-${snapshot.round}-SERVICE-${user.id}`, type: 'SERVICE', user: user.id, count: changes.service, details: `${changes.service} operações de serviços executadas pelo simulador` })
-    if (changes.pouw > 0) transactions.push({ id: `TX-${snapshot.round}-POUW-${user.id}`, type: 'POUW', user: user.id, count: changes.pouw, details: `${changes.pouw} UMS reconhecidas pelo PoUW do simulador` })
-    if (changes.reconversion > 0) transactions.push({ id: `TX-${snapshot.round}-RECONVERSION-${user.id}`, type: 'MWC_RECONVERSION', user: user.id, count: changes.reconversion, details: `${changes.reconversion} MWC reconvertidos pelo mercado` })
+    if (changes.service > 0) transactions.push({ id: \`TX-\${snapshot.round}-SERVICE-\${user.id}\`, type: 'SERVICE', user: user.id, count: changes.service, details: \`\${changes.service} operações de serviços executadas pelo simulador\` })
+    if (changes.pouw > 0) transactions.push({ id: \`TX-\${snapshot.round}-POUW-\${user.id}\`, type: 'POUW', user: user.id, count: changes.pouw, details: \`\${changes.pouw} UMS reconhecidas pelo PoUW do simulador\` })
+    if (changes.reconversion > 0) transactions.push({ id: \`TX-\${snapshot.round}-RECONVERSION-\${user.id}\`, type: 'MWC_RECONVERSION', user: user.id, count: changes.reconversion, details: \`\${changes.reconversion} MWN reconvertidas pelo mercado\` })
   })
-  mintTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
+  gatewayTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
     transactions.push({
-      id: `${transaction.id}:GATEWAY-ORDER`,
-      type: 'GATEWAY_MINT_ORDER',
+      id: transaction.id,
+      type: transaction.type === 'MINT_INTERNAL' ? 'GATEWAY_MINT_INTERNAL' : 'GATEWAY_BURN_INTERNAL',
       user: transaction.owner,
       umsAmount: transaction.umsAmount,
       count: transaction.mwnAmount,
-      details: `Gateway registrou ordem MINT de ${transaction.umsAmount} UMS para materializar ${transaction.mwnAmount} MWN; execução registrada separadamente na Ethereum_sim`,
+      internalId: transaction.internalId,
+      details: \`\${transaction.type} · \${transaction.internalId} · \${transaction.umsAmount} UMS\`,
+    })
+  })
+  ethereumTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
+    transactions.push({
+      id: \`\${transaction.id}:ETHEREUM-RECORD\`,
+      type: 'ETHEREUM_OPERATION',
+      user: transaction.owner,
+      count: transaction.mwnAmount,
+      assetId: transaction.assetId,
+      operation: transaction.type,
+      details: \`\${transaction.type} · \${transaction.assetId}\${transaction.from ? \` · \${transaction.from} → \${transaction.to ?? ''}\` : ''}\`,
     })
   })
   return transactions
@@ -115,7 +135,7 @@ export function buildBlockchain(state: SimulationState): BlockchainBlock[] {
   blocks.push(createBlock(exchangeIndex, 'EXCHANGE_INIT', initial.timestamp, blocks[blocks.length - 1].hash, [], 'SYSTEM', undefined, 'EXCHANGE', { mwcAvailable: initial.market.mwcAvailable, reconversions: initial.market.mwcReconverted, brl: initial.market.brlVolume }))
   snapshots.slice(1).forEach((snapshot, roundIndex) => {
     const previous = snapshots[roundIndex]
-    const transactions = roundTransactions(snapshot, previous, state.ethereumTransactions ?? [])
+    const transactions = roundTransactions(snapshot, previous, state.gatewayTransactions ?? [], state.ethereumTransactions ?? [])
     blocks.push(createBlock(exchangeIndex + roundIndex + 1, `ROUND_${snapshot.round}`, snapshot.timestamp, blocks[blocks.length - 1].hash, transactions, VALIDATORS[roundIndex % VALIDATORS.length]))
   })
   return blocks
