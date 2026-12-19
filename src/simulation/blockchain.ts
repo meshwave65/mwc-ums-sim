@@ -1,6 +1,6 @@
 import type { EthereumSimTransaction, FiatTransaction, GatewayTransaction, RoundSnapshot, SimulationState, UserState } from './types'
 
-export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT_ORDER' | 'GATEWAY_MINT_INTERNAL' | 'GATEWAY_BURN_INTERNAL' | 'ETHEREUM_OPERATION' | 'FIAT_CREDIT' | 'FIAT_DEBIT' | 'MWC_RECONVERSION'
+export type BlockchainTransactionType = 'SERVICE' | 'POUW' | 'GATEWAY_MINT_ORDER' | 'GATEWAY_MINT_INTERNAL' | 'GATEWAY_BURN_INTERNAL' | 'ETHEREUM_MINT' | 'ETHEREUM_TRANSFER' | 'ETHEREUM_BURN' | 'FIAT_CREDIT' | 'FIAT_DEBIT' | 'MWC_RECONVERSION'
 
 export interface BlockchainTransaction {
   id: string
@@ -113,7 +113,7 @@ function roundTransactions(
   ethereumTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
     transactions.push({
       id: `${transaction.id}:ETHEREUM-RECORD`,
-      type: 'ETHEREUM_OPERATION',
+      type: transaction.type === 'MINT' ? 'ETHEREUM_MINT' : transaction.type === 'TRANSFER' ? 'ETHEREUM_TRANSFER' : 'ETHEREUM_BURN',
       user: transaction.owner,
       count: transaction.mwnAmount,
       assetId: transaction.assetId,
