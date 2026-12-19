@@ -2,7 +2,7 @@ import type { EthereumSimTransaction, GatewayMintOrder } from './types'
 
 export const ETHEREUM_SIM_CHAIN_ID = 'ethereum-sim-mwn-v1'
 
-export function executeMintOrder(order: GatewayMintOrder): EthereumSimTransaction {
+export function executeMintOrder(order: GatewayMintOrder, executionSequence = order.sequence): EthereumSimTransaction {
   if (order.type !== 'MINT') throw new Error('Ethereum_sim received an unsupported operation')
   if (!order.id || !order.owner || order.requestedBy !== 'GATEWAY') throw new Error('Ethereum_sim received an invalid MINT order')
   if (!Number.isFinite(order.umsAmount) || order.umsAmount <= 0) throw new Error('Ethereum_sim rejected MINT: invalid UMS amount')
@@ -11,7 +11,7 @@ export function executeMintOrder(order: GatewayMintOrder): EthereumSimTransactio
 
   return {
     id: order.id,
-    sequence: order.sequence,
+    sequence: executionSequence,
     type: 'MINT',
     status: 'executed',
     owner: order.owner,
