@@ -52,6 +52,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const totals = { ...state.totals }
   const events = [...state.events]
   const gatewayTransactions = [...state.gatewayTransactions]
+  const fiatTransactions = [...state.fiatTransactions]
   let gatewayAvailableIds = [...state.gatewayAvailableIds]
   let gatewayNextId = state.gatewayNextId
   let nextTransactionSequence = state.nextTransactionSequence
@@ -88,6 +89,15 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         const restoredUms = mwcUsed * config.umsPerMwc
         const selectedAssets = market.mwnEthIds.splice(0, mwcUsed)
         selectedAssets.forEach((assetId) => {
+          fiatTransactions.push({
+            id: `FIAT-DEBIT-R${nextRound}-${globalThis.crypto.randomUUID()}`,
+            sequence: nextTransactionSequence++,
+            type: 'FIAT_DEBIT',
+            owner: user.id,
+            amount: config.brlPerMwc,
+            round: nextRound,
+            timestamp,
+          })
           ethereumTransactions.push(executeTransfer({
             assetId, owner: user.id, from: 'MARKET', to: 'GATEWAY',
             round: nextRound, requestedAt: timestamp, sequence: nextTransactionSequence++,
@@ -189,6 +199,15 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         })
         const mintTransaction = executeMintOrder(mintOrder)
         ethereumTransactions.push({ ...mintTransaction, gatewayTransactionId: internalBurn.id })
+        fiatTransactions.push({
+          id: `FIAT-CREDIT-R${nextRound}-${globalThis.crypto.randomUUID()}`,
+          sequence: nextTransactionSequence++,
+          type: 'FIAT_CREDIT',
+          owner: user.id,
+          amount: config.brlPerMwc,
+          round: nextRound,
+          timestamp,
+        })
         market.mwnEthIds.push(mintTransaction.assetId)
       }
 
@@ -225,6 +244,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     events: events.slice(-MAX_EVENTS),
     history: [...state.history, snapshotState({ ...state, round: nextRound, users, market, totals }, timestamp)],
     gatewayTransactions,
+    fiatTransactions,
     gatewayAvailableIds,
     gatewayNextId,
     nextTransactionSequence,
