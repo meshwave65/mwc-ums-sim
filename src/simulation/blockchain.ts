@@ -12,6 +12,7 @@ export interface BlockchainTransaction {
   internalId?: string
   assetId?: string
   operation?: string
+  sequence?: number
 }
 
 export interface BlockchainBlock {
@@ -92,6 +93,7 @@ function roundTransactions(
       umsAmount: transaction.umsAmount,
       count: transaction.mwnAmount,
       internalId: transaction.internalId,
+      sequence: transaction.sequence,
       details: `${transaction.type} · ${transaction.internalId} · ${transaction.umsAmount} UMS`,
     })
   })
@@ -104,10 +106,11 @@ function roundTransactions(
       assetId: transaction.assetId,
       umsAmount: transaction.umsAmount,
       operation: transaction.type,
+      sequence: transaction.sequence,
       details: `${transaction.type} · ${transaction.assetId}${transaction.from ? ` · ${transaction.from} → ${transaction.to ?? ''}` : ''}`,
     })
   })
-  return transactions
+  return transactions.sort((a, b) => (a.sequence ?? -1) - (b.sequence ?? -1))
 }
 
 export function createMachineAnchor(): string {
