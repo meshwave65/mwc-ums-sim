@@ -29,15 +29,15 @@
       "id": "USER-02",
       "profile": -10,
       "roundProfile": 4.524461883120239,
-      "ums": 10791,
-      "brl": 1,
+      "ums": 11791,
+      "brl": 0,
       "servicesExecuted": 9256,
       "servicesUnmet": 0,
       "generated": 28242,
       "used": 26451,
       "validated": 28242,
       "invalid": 0,
-      "mwcCreated": 1,
+      "mwcCreated": 0,
       "mwcUsed": 0,
       "unmetUms": 0,
       "lastGenerated": 2770,
@@ -125,15 +125,15 @@
       "id": "USER-06",
       "profile": -5,
       "roundProfile": 14.579414441250265,
-      "ums": 9133,
-      "brl": 1,
+      "ums": 10133,
+      "brl": 0,
       "servicesExecuted": 9260,
       "servicesUnmet": 0,
       "generated": 26850,
       "used": 26717,
       "validated": 26850,
       "invalid": 0,
-      "mwcCreated": 1,
+      "mwcCreated": 0,
       "mwcUsed": 0,
       "unmetUms": 0,
       "lastGenerated": 3013,
@@ -243,13 +243,13 @@
     }
   ],
   "market": {
-    "mwcAvailable": 5,
-    "mwcGenerated": 5,
+    "mwcAvailable": 3,
+    "mwcGenerated": 3,
     "mwcReconverted": 0,
-    "brlReference": 5,
-    "brlGenerated": 5,
+    "brlReference": 3,
+    "brlGenerated": 3,
     "brlReconverted": 0,
-    "brlVolume": 5
+    "brlVolume": 3
   },
   "totals": {
     "servicesRequested": 92000,
@@ -258,8 +258,8 @@
     "umsGenerated": 258619,
     "umsUsed": 264000,
     "umsRejected": 0,
-    "mwcGenerated": 5,
+    "mwcGenerated": 3,
     "mwcReconverted": 0,
-    "brlVolume": 5
+    "brlVolume": 3
   }
 }
