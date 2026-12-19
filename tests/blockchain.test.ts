@@ -39,7 +39,7 @@ describe('MWBlockchain observadora', () => {
     const internalBurn = state.gatewayTransactions.find((transaction) =>
       transaction.type === 'BURN_INTERNAL' && transaction.internalId === internalMint?.internalId && transaction.round === internalMint?.round,
     )
-    const mint = state.ethereumTransactions.find((transaction) => transaction.type === 'MINT' && transaction.gatewayTransactionId === internalBurn?.id)
+    const mint = state.ethereumTransactions.find((transaction) => transaction.type === 'MINT' && transaction.gatewayTransactionId === internalMint?.id)
     const block = chain.find((item) => item.type === `ROUND_${mint?.round}`)
 
     expect(internalMint).toBeDefined()
@@ -47,6 +47,9 @@ describe('MWBlockchain observadora', () => {
     expect(mint).toBeDefined()
     expect(mint?.executor).toBe('Ethereum_sim')
     expect(mint?.status).toBe('executed')
+    expect(mint?.internalId).toBe(internalMint?.internalId)
+    expect(internalMint!.sequence).toBeLessThan(mint!.sequence)
+    expect(mint!.sequence).toBeLessThan(internalBurn!.sequence)
     expect(block?.transactions).toContainEqual(expect.objectContaining({
       id: internalMint?.id,
       type: 'GATEWAY_MINT_ORDER',
@@ -65,7 +68,7 @@ describe('MWBlockchain observadora', () => {
     }))
     expect(chain.some((item) => item.transactions.some((transaction) => transaction.type === 'ETHEREUM_BURN'))).toBe(true)
     expect(chain.some((item) => item.transactions.some((transaction) => transaction.type === 'ETHEREUM_TRANSFER'))).toBe(true)
-    expect(block?.transactions.filter((transaction) => transaction.type === 'GATEWAY_MINT_INTERNAL' || transaction.type === 'GATEWAY_BURN_INTERNAL').every((transaction) => Boolean(transaction.internalId))).toBe(true)
+    expect(block?.transactions.filter((transaction) => transaction.type === 'GATEWAY_MINT_ORDER' || transaction.type === 'GATEWAY_BURN_INTERNAL').every((transaction) => Boolean(transaction.internalId))).toBe(true)
     expect(block?.transactions).toContainEqual(expect.objectContaining({
       type: 'FIAT_CREDIT',
       user: mint?.owner,
