@@ -60,7 +60,7 @@ export function createInitialUser(id: string, profile: number, initialUms: numbe
 }
 
 export function createInitialMarket(): MarketState {
-  return { mwcAvailable: 0, mwcGenerated: 0, mwcReconverted: 0, reconversionCount: 0, brlReference: 0, brlGenerated: 0, brlReconverted: 0, brlVolume: 0 }
+  return { mwnEthIds: [], mwcAvailable: 0, mwcGenerated: 0, mwcReconverted: 0, reconversionCount: 0, brlReference: 0, brlGenerated: 0, brlReconverted: 0, brlVolume: 0 }
 }
 
 export function createInitialTotals(): SimulationTotals {
@@ -80,6 +80,10 @@ export function createInitialState(config: SimulationConfig): SimulationState {
     totals,
     events: [],
     history: [{ round: 0, timestamp: new Date().toISOString(), users: users.map((user) => ({ ...user })), market: { ...market }, totals: { ...totals } }],
+    gatewayTransactions: [],
+    fiatTransactions: [],
+    gatewayNextId: 1,
+    nextTransactionSequence: 1,
     ethereumTransactions: [],
     report: null,
   }

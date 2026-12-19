@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildEthereumSimChain, validateEthereumSimChain, type EthereumSimBlock } from '../src/simulation/ethereumBlockchain'
 import { ETHEREUM_SIM_CHAIN_ID } from '../src/simulation/ethereumSim'
 import { buildBlockchain, sha256 } from '../src/simulation/blockchain'
-import { runRounds } from './helpers'
+import { regressionConfig, runRounds } from './helpers'
 
 function rehashEthereumChain(blocks: EthereumSimBlock[]): EthereumSimBlock[] {
   const rehashed: EthereumSimBlock[] = []
@@ -17,7 +17,10 @@ function rehashEthereumChain(blocks: EthereumSimBlock[]): EthereumSimBlock[] {
 
 describe('Ethereum_sim · cadeia independente', () => {
   it('cria Genesis e blocos com as emissões MINT executadas', () => {
-    const state = runRounds(10)
+    const config = regressionConfig('ethereum-chain-cycle')
+    config.conversionThreshold = 5000
+    config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
+    const state = runRounds(40, config)
     const chain = buildEthereumSimChain(state)
     const chainTransactions = chain.flatMap((block) => block.transactions)
 
@@ -36,17 +39,23 @@ describe('Ethereum_sim · cadeia independente', () => {
     const gatewayBlocks = buildBlockchain(state)
     chainTransactions.forEach((transaction) => {
       const originBlock = gatewayBlocks.find((block) =>
-        block.transactions.some((record) => record.id === `${transaction.id}:GATEWAY-ORDER`),
+        block.transactions.some((record) => record.id === `${transaction.id}:ETHEREUM-RECORD`),
       )
       expect(originBlock).toBeDefined()
       expect(transaction.origin).toEqual({
         chainId: 'mwc-ums-simulator-v1',
         blockNumber: originBlock?.index,
         blockHash: originBlock?.hash,
-        transactionId: `${transaction.id}:GATEWAY-ORDER`,
+        transactionId: `${transaction.id}:ETHEREUM-RECORD`,
       })
     })
-    expect(chain.slice(1).every((block) => block.type === 'MINT_BATCH')).toBe(true)
+    expect(chain.slice(1).every((block) => block.type === 'MINT_BATCH' || block.type === 'TRANSACTION_BATCH')).toBe(true)
+    expect(chainTransactions.some((transaction) => transaction.type === 'TRANSFER')).toBe(true)
+    expect(chainTransactions.some((transaction) => transaction.type === 'BURN')).toBe(true)
+    expect(gatewayBlocks.some((block) => block.transactions.some((record) => record.type === 'GATEWAY_MINT_INTERNAL'))).toBe(true)
+    expect(gatewayBlocks.some((block) => block.transactions.some((record) => record.type === 'GATEWAY_BURN_INTERNAL'))).toBe(true)
+    expect(gatewayBlocks.some((block) => block.transactions.some((record) => record.type === 'FIAT_CREDIT'))).toBe(true)
+    expect(gatewayBlocks.some((block) => block.transactions.some((record) => record.type === 'FIAT_DEBIT'))).toBe(true)
     expect(validateEthereumSimChain(chain, gatewayBlocks)).toEqual({
       valid: true,
       message: 'CHAIN VALID · hashes e referências cruzadas verificadas nas duas cadeias',
@@ -103,7 +112,7 @@ describe('Ethereum_sim · cadeia independente', () => {
     const result = validateEthereumSimChain(internallyValidAlteredChain, sourceBlocks)
     expect(result.valid).toBe(false)
     expect(result.message).toContain('CROSS-CHAIN INVALID')
-    expect(result.message).toContain('dados do MINT divergem da ordem Gateway')
+    expect(result.message).toContain('operação Ethereum diverge do registro MWBlockchain')
   })
 
   it('mantém apenas o Genesis quando ainda não houve emissão', () => {

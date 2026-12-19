@@ -56,6 +56,7 @@ export interface UserState extends UserConfig {
 }
 
 export interface MarketState {
+  mwnEthIds: string[]
   mwcAvailable: number
   mwcGenerated: number
   mwcReconverted: number
@@ -80,6 +81,8 @@ export interface SimulationTotals {
 
 export interface GatewayMintOrder {
   id: string
+  internalId: string
+  sequence: number
   type: 'MINT'
   owner: string
   umsAmount: number
@@ -96,12 +99,41 @@ export interface EthereumSimOrigin {
   transactionId: string
 }
 
+export interface GatewayTransaction {
+  id: string
+  sequence: number
+  type: 'MINT_INTERNAL' | 'BURN_INTERNAL'
+  internalId: string
+  owner: string
+  umsAmount: number
+  mwnAmount: number
+  round: number
+  timestamp: string
+}
+
+export interface FiatTransaction {
+  id: string
+  sequence: number
+  type: 'FIAT_CREDIT' | 'FIAT_DEBIT'
+  owner: string
+  amount: number
+  round: number
+  timestamp: string
+}
+
 export interface EthereumSimTransaction {
   origin?: EthereumSimOrigin
   id: string
-  type: 'MINT'
+  sequence: number
+  type: 'MINT' | 'TRANSFER' | 'BURN'
   status: 'executed'
   owner: string
+  internalId?: string
+  assetId: string
+  holder: string
+  from?: string
+  to?: string
+  gatewayTransactionId?: string
   umsAmount: number
   mwnAmount: number
   round: number
@@ -164,6 +196,10 @@ export interface SimulationState {
   totals: SimulationTotals
   events: SimulationEvent[]
   history: RoundSnapshot[]
+  gatewayTransactions: GatewayTransaction[]
+  fiatTransactions: FiatTransaction[]
+  gatewayNextId: number
+  nextTransactionSequence: number
   ethereumTransactions: EthereumSimTransaction[]
   report: FinalReport | null
 }

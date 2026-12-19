@@ -24,6 +24,10 @@ export function MWBlockchainPanel({ state }: Props) {
   const validation = validateBlockchain(visibleBlocks)
   const selected = selectedIndex === null ? null : visibleBlocks.find((block) => block.index === selectedIndex) ?? null
   const transactionCount = blocks.reduce((total, block) => total + block.transactions.reduce((sum, transaction) => sum + transaction.count, 0), 0)
+  const protocolLogs = blocks.flatMap((block) => block.transactions
+    .filter((transaction) => transaction.type.startsWith('GATEWAY_') || transaction.type.startsWith('ETHEREUM_') || transaction.type.startsWith('FIAT_'))
+    .map((transaction) => ({ ...transaction, blockIndex: block.index })))
+    .sort((a, b) => (a.sequence ?? 0) - (b.sequence ?? 0))
   const corrupt = () => setCorruptedIndex(blocks.length > 5 ? 5 : Math.max(1, blocks.length - 1))
   const restore = () => setCorruptedIndex(null)
   const login = async () => {
@@ -46,6 +50,17 @@ export function MWBlockchainPanel({ state }: Props) {
         <div className="section-heading compact"><div><p className="eyebrow">Block explorer</p><h3>Histórico da cadeia</h3></div><span className="event-count">{blocks.length} blocos</span></div>
         <div className="mw-table-wrap"><table><thead><tr><th>Block</th><th>TX</th><th>Validator</th><th>Hash</th><th>Previous hash</th><th>Status</th></tr></thead><tbody>{visibleBlocks.slice().reverse().map((block) => <tr key={block.index} className={block.index === corruptedIndex ? 'mw-corrupted-row' : ''} onClick={() => setSelectedIndex(block.index)}><td><strong>Chain {block.index}</strong><small>{block.type}{block.subject ? ` · ${block.subject}` : ''}</small></td><td>{block.transactions.length ? formatNumber(block.transactions.reduce((sum, tx) => sum + tx.count, 0)) : '—'}</td><td>{block.validator}</td><td className="mw-hash">{shortHash(block.hash)}</td><td className="mw-hash">{shortHash(block.previous_hash)}</td><td><span className={`mw-status ${block.index === corruptedIndex ? 'is-invalid' : 'is-valid'}`}>{block.index === corruptedIndex ? 'INVALID' : 'VALID'}</span></td></tr>)}</tbody></table></div>
         {selected && <div className="mw-detail"><p className="eyebrow">Detalhamento · Chain {selected.index}</p><div className="mw-detail-grid"><span>timestamp<strong>{new Date(selected.timestamp).toLocaleString('pt-BR')}</strong></span><span>validator<strong>{selected.validator}</strong></span><span>hash<strong>{shortHash(selected.hash)}</strong></span><span>previous_hash<strong>{shortHash(selected.previous_hash)}</strong></span></div>{selected.state && <div className="mw-transactions"><b>estado observado · {selected.subject}</b><span>UMS: {formatNumber(selected.state.ums ?? 0)} · BRL: R$ {formatNumber(selected.state.brl ?? 0)}</span></div>}<div className="mw-transactions"><b>transactions</b>{selected.transactions.length === 0 ? <span>nenhuma transação · estado de inicialização</span> : selected.transactions.map((tx) => <span key={tx.id}><em>{tx.type}</em> · {tx.user ?? 'simulador'} · {formatNumber(tx.count)} · {tx.details}</span>)}</div></div>}
+        <div className="mw-detail">
+          <div className="section-heading compact"><div><p className="eyebrow">Auditoria do protocolo</p><h3>Log de conversões · MWBlockchain</h3></div><span className="event-count">{protocolLogs.length} registros</span></div>
+          <div className="mw-table-wrap"><table><thead><tr><th>Seq.</th><th>Bloco</th><th>Operação</th><th>Usuário</th><th>ID interno</th><th>ID Ethereum</th><th>UMS / MWN</th><th>FIAT</th></tr></thead><tbody>
+            {protocolLogs.length === 0 ? <tr><td colSpan={8}>Nenhuma operação de conversão registrada nesta simulação.</td></tr> : protocolLogs.map((tx) => <tr key={tx.id}>
+              <td>{tx.sequence ?? '—'}</td><td>{tx.blockIndex}</td><td><strong>{tx.type === 'GATEWAY_MINT_ORDER' ? 'ORDEM MINT GATEWAY' : tx.type === 'GATEWAY_MINT_INTERNAL' ? 'MINT INTERNO' : tx.type === 'GATEWAY_BURN_INTERNAL' ? 'BURN INTERNO' : tx.type === 'ETHEREUM_MINT' ? 'MINT ETHEREUM' : tx.type === 'ETHEREUM_TRANSFER' ? 'TRANSFER ETHEREUM' : tx.type === 'ETHEREUM_BURN' ? 'BURN ETHEREUM' : tx.type === 'FIAT_CREDIT' ? 'CRÉDITO FIAT' : 'DÉBITO FIAT'}</strong></td>
+              <td>{tx.user ?? '—'}</td><td className="mw-hash">{tx.internalId ?? '—'}</td><td className="mw-hash">{tx.assetId ?? '—'}</td>
+              <td>{tx.umsAmount !== undefined ? formatNumber(tx.umsAmount) + ' UMS' : tx.count ? formatNumber(tx.count) + ' MWN' : '—'}</td>
+              <td>{tx.brlAmount !== undefined ? 'R$ ' + formatNumber(tx.brlAmount) : '—'}</td>
+            </tr>)}
+          </tbody></table></div>
+        </div>
       </div>
       <aside className="panel-surface mw-status-panel">
         <div className="section-heading compact"><div><p className="eyebrow eyebrow-amber">Status / validação</p><h3>Integridade da cadeia</h3></div><span className={`mw-chain-dot ${validation.valid ? 'is-valid' : 'is-invalid'}`} /></div>

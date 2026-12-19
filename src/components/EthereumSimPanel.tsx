@@ -16,11 +16,13 @@ export function EthereumSimPanel({ state }: Props) {
   const sourceBlocks = useMemo(() => buildBlockchain(state), [state])
   const validation = validateEthereumSimChain(blocks, sourceBlocks)
   const transactionCount = blocks.reduce((total, block) => total + block.transactions.length, 0)
-  const mintedAmount = state.ethereumTransactions.reduce((total, transaction) => total + transaction.mwnAmount, 0)
+  const operationLogs = blocks.flatMap((block) => block.transactions.map((transaction) => ({ ...transaction, blockNumber: block.number })))
+    .sort((a, b) => a.round - b.round || a.sequence - b.sequence)
+  const mintedAmount = state.ethereumTransactions.filter((transaction) => transaction.type === 'MINT').reduce((total, transaction) => total + transaction.mwnAmount, 0)
 
   return <section className="mw-blockchain-section">
     <div className="section-heading">
-      <div><p className="eyebrow eyebrow-amber">Ledger independente · emissões MINT</p><h2>Ethereum_sim</h2></div>
+      <div><p className="eyebrow eyebrow-amber">Ledger independente · MINT / TRANSFER / BURN</p><h2>Ethereum_sim</h2></div>
       <span className="table-note">validação cruzada com a MWBlockchain</span>
     </div>
     <div className="mw-chain-layout">
@@ -55,11 +57,12 @@ export function EthereumSimPanel({ state }: Props) {
             <span>previous_hash<strong>{shortHash(selected.previous_hash)}</strong></span>
           </div>
           <div className="mw-transactions">
-            <b>transactions · MINT</b>
+            <b>transactions · operações MWN</b>
             {selected.transactions.length === 0 ? <span>nenhuma transação · bloco Genesis</span> : selected.transactions.map((transaction) => (
               <span key={transaction.id}>
                 <em>{transaction.type}</em> · {transaction.owner} · {formatNumber(transaction.mwnAmount)} MWN
                 · {formatNumber(transaction.umsAmount)} UMS · {transaction.status} · {transaction.id}
+                <small className="mw-origin-reference">Ativo: {transaction.assetId} · titular: {transaction.holder}{transaction.from ? ` · ${transaction.from} → ${transaction.to ?? ''}` : ''}</small>
                 {transaction.origin && <small className="mw-origin-reference">
                   Origem: MWBlockchain · {transaction.origin.chainId} · bloco {transaction.origin.blockNumber}
                   <br />Registro: {transaction.origin.transactionId}
@@ -70,6 +73,16 @@ export function EthereumSimPanel({ state }: Props) {
             ))}
           </div>
         </div>}
+        <div className="mw-detail">
+          <div className="section-heading compact"><div><p className="eyebrow eyebrow-amber">Auditoria do protocolo</p><h3>Log de ativos · Ethereum_sim</h3></div><span className="event-count">{operationLogs.length} operações</span></div>
+          <div className="mw-table-wrap"><table><thead><tr><th>Seq.</th><th>Bloco</th><th>Operação</th><th>Identificador externo</th><th>Usuário</th><th>Origem → destino</th><th>UMS / MWN</th><th>Gateway TX</th></tr></thead><tbody>
+            {operationLogs.length === 0 ? <tr><td colSpan={8}>Nenhuma operação MINT, TRANSFER ou BURN registrada nesta simulação.</td></tr> : operationLogs.map((tx) => <tr key={tx.id}>
+              <td>{tx.sequence}</td><td>{tx.blockNumber}</td><td><strong>{tx.type}</strong></td><td className="mw-hash">{tx.assetId}</td><td>{tx.owner}</td>
+              <td>{tx.from || tx.to ? (tx.from ?? '—') + ' → ' + (tx.to ?? '—') : tx.holder}</td>
+              <td>{formatNumber(tx.umsAmount)} UMS / {formatNumber(tx.mwnAmount)} MWN</td><td className="mw-hash">{tx.gatewayTransactionId ?? '—'}</td>
+            </tr>)}
+          </tbody></table></div>
+        </div>
       </div>
       <aside className="panel-surface mw-status-panel">
         <div className="section-heading compact">
@@ -89,7 +102,7 @@ export function EthereumSimPanel({ state }: Props) {
           <span>CHAIN_ID</span><strong>{ETHEREUM_SIM_CHAIN_ID}</strong>
           <small>cadeia simulada independente da MWBlockchain</small>
         </div>
-        <p className="helper-text">A validação confere os hashes e o encadeamento da Ethereum_sim, valida a MWBlockchain de origem e compara cada MINT com sua ordem Gateway (identificador, bloco, hash, titular e quantidade). Não representa a rede Ethereum pública.</p>
+        <p className="helper-text">A validação confere hashes e encadeamento da Ethereum_sim, valida a MWBlockchain de origem e compara cada operação pelo identificador do ativo, tipo e quantidade. Não representa a rede Ethereum pública.</p>
       </aside>
     </div>
   </section>

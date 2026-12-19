@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildBlockchain, validateBlockchain, ZERO_HASH } from '../src/simulation/blockchain'
-import { runRounds } from './helpers'
+import { regressionConfig, runRounds } from './helpers'
 
 describe('MWBlockchain observadora', () => {
   it('cria Chain 0, usuários iniciais e exchange a partir do estado real', () => {
@@ -29,21 +29,50 @@ describe('MWBlockchain observadora', () => {
     expect(validateBlockchain(chain)).toEqual({ valid: true, message: 'CHAIN VALID · integridade verificada desde Chain 0' })
   })
 
-  it('registra a ordem MINT do Gateway na MWBlockchain e mantém a execução na Ethereum_sim', () => {
-    const state = runRounds(10)
+  it('registra a sequência Gateway, Ethereum e FIAT na MWBlockchain', () => {
+    const config = regressionConfig('blockchain-protocol-cycle')
+    config.conversionThreshold = 5000
+    config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
+    const state = runRounds(40, config)
     const chain = buildBlockchain(state)
-    const mint = state.ethereumTransactions[0]
-    const block = chain.find((item) => item.type === `ROUND_${mint.round}`)
+    const internalMint = state.gatewayTransactions.find((transaction) => transaction.type === 'MINT_INTERNAL')
+    const internalBurn = state.gatewayTransactions.find((transaction) =>
+      transaction.type === 'BURN_INTERNAL' && transaction.internalId === internalMint?.internalId && transaction.round === internalMint?.round,
+    )
+    const mint = state.ethereumTransactions.find((transaction) => transaction.type === 'MINT' && transaction.gatewayTransactionId === internalMint?.id)
+    const block = chain.find((item) => item.type === `ROUND_${mint?.round}`)
 
+    expect(internalMint).toBeDefined()
+    expect(internalBurn).toBeDefined()
     expect(mint).toBeDefined()
-    expect(mint.executor).toBe('Ethereum_sim')
-    expect(mint.status).toBe('executed')
+    expect(mint?.executor).toBe('Ethereum_sim')
+    expect(mint?.status).toBe('executed')
+    expect(mint?.internalId).toBe(internalMint?.internalId)
+    expect(internalMint!.sequence).toBeLessThan(mint!.sequence)
+    expect(mint!.sequence).toBeLessThan(internalBurn!.sequence)
     expect(block?.transactions).toContainEqual(expect.objectContaining({
-      id: `${mint.id}:GATEWAY-ORDER`,
+      id: internalMint?.id,
       type: 'GATEWAY_MINT_ORDER',
-      user: mint.owner,
-      count: mint.mwnAmount,
-      details: expect.stringContaining('execução registrada separadamente na Ethereum_sim'),
+      internalId: internalMint?.internalId,
+    }))
+    expect(block?.transactions).toContainEqual(expect.objectContaining({
+      id: internalBurn?.id,
+      type: 'GATEWAY_BURN_INTERNAL',
+      internalId: internalBurn?.internalId,
+    }))
+    expect(block?.transactions).toContainEqual(expect.objectContaining({
+      id: `${mint?.id}:ETHEREUM-RECORD`,
+      type: 'ETHEREUM_MINT',
+      assetId: mint?.assetId,
+      operation: 'MINT',
+    }))
+    expect(chain.some((item) => item.transactions.some((transaction) => transaction.type === 'ETHEREUM_BURN'))).toBe(true)
+    expect(chain.some((item) => item.transactions.some((transaction) => transaction.type === 'ETHEREUM_TRANSFER'))).toBe(true)
+    expect(block?.transactions.filter((transaction) => transaction.type === 'GATEWAY_MINT_ORDER' || transaction.type === 'GATEWAY_BURN_INTERNAL').every((transaction) => Boolean(transaction.internalId))).toBe(true)
+    expect(block?.transactions).toContainEqual(expect.objectContaining({
+      type: 'FIAT_CREDIT',
+      user: mint?.owner,
+      brlAmount: 1,
     }))
   })
 
