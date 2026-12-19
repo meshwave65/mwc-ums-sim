@@ -153,6 +153,14 @@ export interface SimulationEvent {
   message: string
 }
 
+export interface ValidatorVoteRecord {
+  id: string
+  nodeType: 'real' | 'virtual'
+  weight: number
+  vote: 'approve' | 'reject' | 'inconclusive' | 'no_response'
+  timestamp: string
+}
+
 export interface UmsConversionValidationRecord {
   id: string
   round: number
@@ -160,7 +168,11 @@ export interface UmsConversionValidationRecord {
   requester: string
   requestedUms: number
   requestedMwn: number
-  decision: 'VALIDO' | 'REJEITADO'
+  decision: 'VALIDO' | 'REJEITADO' | 'INCONCLUSIVO'
+  votes: ValidatorVoteRecord[]
+  validVotes: number
+  approvalWeight: number
+  rejectionWeight: number
   selectedValidators: Array<{ id: string; nodeType: 'real' | 'virtual' }>
   checks: Array<{ id: string; passed: boolean; message: string }>
 }

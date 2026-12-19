@@ -1,7 +1,24 @@
 import { describe, expect, it } from 'vitest'
-import { evaluateValidation, type ValidationBallot } from '../src/simulation/validation'
+import { evaluateValidation, simulateValidatorVotes, type ValidationBallot } from '../src/simulation/validation'
 
 const ballot = (nodeType: ValidationBallot['nodeType'], vote: ValidationBallot['vote']): ValidationBallot => ({ nodeType, vote })
+
+describe('votos individuais simulados', () => {
+  it('registra voto, peso e timestamp de cada posição', () => {
+    const values = [0.1, 0.3, 0.6, 0.8, 0.99]
+    const validators = [
+      { id: 'USER-01', nodeType: 'real' as const },
+      { id: 'USER-02', nodeType: 'real' as const },
+      { id: 'VIRTUAL-01', nodeType: 'virtual' as const },
+      { id: 'VIRTUAL-02', nodeType: 'virtual' as const },
+      { id: 'VIRTUAL-03', nodeType: 'virtual' as const },
+    ]
+    const votes = simulateValidatorVotes(validators, () => values.shift() ?? 0, '2026-12-19T12:00:00.000Z')
+    expect(votes.map((vote) => vote.vote)).toEqual(['approve', 'reject', 'inconclusive', 'no_response', 'no_response'])
+    expect(votes.map((vote) => vote.weight)).toEqual([2, 2, 1, 1, 1])
+    expect(votes.every((vote) => vote.timestamp === '2026-12-19T12:00:00.000Z')).toBe(true)
+  })
+})
 
 describe('validação ponderada de conversões e reconversões', () => {
   it('exige ao menos três votos válidos, mesmo quando os dois votos são reais', () => {

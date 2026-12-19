@@ -73,13 +73,23 @@ export function exportReportMarkdown(report: FinalReport): void {
     '',
     '## 4. Validação das conversões UMS → MWN',
     '',
-    'Dois nós reais são selecionados por operação; as outras três posições são ocupadas por validadores virtuais e identificadas abaixo. Nesta etapa, os votos individuais ainda não são coletados; a decisão econômica continua baseada nas cinco verificações contábeis determinísticas.',
+    'Dois nós reais são selecionados por operação; as outras três posições são ocupadas por validadores virtuais e identificadas abaixo. Cada posição registra voto individual (favorável, contrário, inconclusivo ou sem resposta). A decisão resulta do quórum mínimo de três votos válidos e da comparação dos pesos.',
     '',
     validationRecords.length
-      ? mdTable(['ID da validação', 'Rodada', 'Timestamp', 'Solicitante', 'UMS solicitadas', 'MWN solicitadas', 'Validadores selecionados', 'Resultado', 'Critério', 'Verificação', 'Detalhe'], validationRecords.flatMap((record) => record.checks.map((check) => [
-          record.id, record.round, record.timestamp, record.requester, record.requestedUms, record.requestedMwn,
-          (record.selectedValidators ?? []).map((validator) => validator.id).join(', '), record.decision, check.id, check.passed ? 'APROVADO' : 'REPROVADO', check.message,
-        ])))
+      ? [
+          mdTable(['ID da validação', 'Rodada', 'Timestamp da operação', 'Solicitante', 'UMS', 'MWN', 'Validador', 'Tipo', 'Peso', 'Voto individual', 'Timestamp do voto', 'Votos válidos', 'Peso favorável', 'Peso contrário', 'Resultado'], validationRecords.flatMap((record) => (record.votes ?? []).map((vote) => [
+            record.id, record.round, record.timestamp, record.requester, record.requestedUms, record.requestedMwn,
+            vote.id, vote.nodeType === 'real' ? 'REAL' : 'VIRTUAL', vote.weight,
+            vote.vote === 'approve' ? 'FAVORÁVEL' : vote.vote === 'reject' ? 'CONTRÁRIO' : vote.vote === 'inconclusive' ? 'INCONCLUSIVO' : 'SEM RESPOSTA',
+            vote.timestamp, record.validVotes ?? 0, record.approvalWeight ?? 0, record.rejectionWeight ?? 0, record.decision,
+          ]))),
+          '',
+          '### Verificações materiais',
+          '',
+          mdTable(['ID da validação', 'Critério', 'Verificação', 'Detalhe'], validationRecords.flatMap((record) => record.checks.map((check) => [
+            record.id, check.id, check.passed ? 'APROVADO' : 'REPROVADO', check.message,
+          ]))),
+        ].join('\n')
       : 'Nenhuma conversão UMS → MWN foi submetida à validação nesta simulação.',
     '',
     '## 5. Gateway e carteira interna MWN_int',

@@ -1,7 +1,7 @@
 import { clamp, createRandom, randomBetween } from './random'
 import { allocateInternalIdentifier, createInternalTransaction, createMintOrder, releaseInternalIdentifier } from './gateway'
 import { executeBurn, executeMintOrder, executeTransfer } from './ethereumSim'
-import { validateUmsConversion } from './validation'
+import { evaluateValidation, simulateValidatorVotes, validateUmsConversion } from './validation'
 import type { EventTone, ServiceDefinition, SimulationConfig, SimulationEvent, SimulationState, UmsConversionValidationRecord, UserState } from './types'
 
 const MAX_EVENTS = 360
@@ -48,6 +48,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const nextRound = state.round + 1
   const timestamp = new Date().toISOString()
   const random = createRandom(config.seed ? `${config.seed}:${nextRound}` : undefined)
+  const validatorRandom = createRandom(config.seed ? `${config.seed}:${nextRound}:validators` : undefined)
   const users = cloneUsers(state.users)
   const market = { ...state.market, mwnEthIds: [...state.market.mwnEthIds] }
   const totals = { ...state.totals }
@@ -178,7 +179,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     const conversionBlocks = Math.max(0, Math.floor((user.ums - conversionThreshold) / Math.max(1, config.umsPerMwc)))
     if (conversionBlocks > 0) {
       const convertedUms = conversionBlocks * config.umsPerMwc
-      const validation = validateUmsConversion({
+      const materialValidation = validateUmsConversion({
         generated: user.generated,
         validated: user.validated,
         used: user.used,
@@ -198,6 +199,12 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         ...Array.from({ length: Math.max(0, 5 - selectedRealIds.length) }, (_, index) => ({ id: `VIRTUAL-${String(index + 1).padStart(2, '0')}`, nodeType: 'virtual' as const })),
       ]
 
+      const votes = simulateValidatorVotes(selectedValidators, validatorRandom, timestamp)
+      const result = evaluateValidation(votes)
+      const materialIsValid = materialValidation.checks.every((check) => check.passed)
+      const finalDecision = materialIsValid ? result.decision : 'rejected'
+      const decision = finalDecision === 'approved' ? 'VALIDO' : finalDecision === 'rejected' ? 'REJEITADO' : 'INCONCLUSIVO'
+
       validationRecords.push({
         id: `VALIDATION-${state.simulationId}-R${nextRound}-${user.id}`,
         round: nextRound,
@@ -205,18 +212,22 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         requester: user.id,
         requestedUms: convertedUms,
         requestedMwn: conversionBlocks,
-        decision: validation.decision === 'approved' ? 'VALIDO' : 'REJEITADO',
+        decision,
         selectedValidators,
-        checks: validation.checks.map((check) => ({ ...check })),
+        votes,
+        validVotes: result.validVotes,
+        approvalWeight: result.approvalWeight,
+        rejectionWeight: result.rejectionWeight,
+        checks: materialValidation.checks.map((check) => ({ ...check })),
       })
 
-      if (validation.decision !== 'approved') {
+      if (finalDecision !== 'approved') {
         addRoundEvent(
           events,
           nextRound,
           'danger',
           'CONVERSÃO REJEITADA',
-          `${user.id}: conversão de ${convertedUms.toLocaleString('pt-BR')} UMS bloqueada. ${validation.checks.filter((check) => !check.passed).map((check) => check.message).join(' ')}`,
+          `${user.id}: conversão de ${convertedUms.toLocaleString('pt-BR')} UMS ${decision.toLowerCase()}. ${materialIsValid ? 'Validação material aprovada.' : 'Bloqueada por falha na validação material: ' + materialValidation.checks.filter((check) => !check.passed).map((check) => check.message).join(' ')} Votos válidos: ${result.validVotes}; peso favorável: ${result.approvalWeight}; peso contrário: ${result.rejectionWeight}.`,
         )
       } else {
       addRoundEvent(
@@ -224,7 +235,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         nextRound,
         'success',
         'VALIDAÇÃO UMS → MWN',
-        `${user.id}: operação aprovada pelas cinco verificações materiais; nós selecionados: ${selectedValidators.map((validator) => validator.id).join(', ')}.`,
+        `${user.id}: operação aprovada por votação ponderada. Votos válidos: ${result.validVotes}; peso favorável: ${result.approvalWeight}; peso contrário: ${result.rejectionWeight}.`,
       )
       for (let index = 0; index < conversionBlocks; index += 1) {
         const allocated = allocateInternalIdentifier(gatewayNextId, gatewayAvailableIds)
