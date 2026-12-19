@@ -29,6 +29,10 @@ function mdTable(headers: string[], rows: Array<Array<string | number | boolean 
 export function exportReportMarkdown(report: FinalReport): void {
   const mwBlocks = report.mwBlockchain.blocks
   const ethBlocks = report.ethereumChain.blocks
+  const gatewayMints = report.gatewayTransactions.filter((tx) => tx.type === 'MINT_INTERNAL')
+  const createdInternalIds = gatewayMints.filter((tx) => !tx.identifierReused)
+  const reusedInternalIds = gatewayMints.filter((tx) => tx.identifierReused)
+  const uniqueInternalIds = new Set(gatewayMints.map((tx) => tx.internalId))
   const lines = [
     '# Relatório geral da simulação MWN / UMS',
     '',
@@ -70,6 +74,13 @@ export function exportReportMarkdown(report: FinalReport): void {
     '',
     `Total de registros: **${report.gatewayTransactions.length}**`,
     '',
+    mdTable(['Controle de IDs internos', 'Quantidade'], [
+      ['IDs distintos criados na simulação', uniqueInternalIds.size],
+      ['MINTs com ID novo', createdInternalIds.length],
+      ['MINTs que reaproveitaram ID', reusedInternalIds.length],
+      ['BURNs internos / liberações', report.gatewayTransactions.filter((tx) => tx.type === 'BURN_INTERNAL').length],
+    ]),
+    '',
     mdTable(['Seq.', 'Rodada', 'Timestamp', 'Operação', 'Usuário', 'ID interno', 'ID reutilizado? (MINT)', 'UMS', 'MWN', 'TX'], report.gatewayTransactions.map((tx) => [
       tx.sequence, tx.round, tx.timestamp, tx.type, tx.owner, tx.internalId,
       tx.type === 'MINT_INTERNAL' ? (tx.identifierReused ? 'SIM' : 'NÃO') : '—',
@@ -91,8 +102,8 @@ export function exportReportMarkdown(report: FinalReport): void {
     `- **Transações:** ${report.mwBlockchain.transactionCount}`,
     `- **Integridade:** ${report.mwBlockchain.valid ? 'VALID' : 'INVALID'} — ${report.mwBlockchain.validationMessage}`,
     '',
-    mdTable(['Bloco', 'Tipo', 'Timestamp', 'Transações', 'Validator', 'Hash', 'Previous hash', 'Status'], mwBlocks.map((block) => [
-      block.index, block.type, block.timestamp, block.transactions.length, block.validator, block.hash, block.previous_hash,
+    mdTable(['Bloco', 'Tipo', 'Assunto', 'Estado do bloco', 'Timestamp', 'Transações', 'Validator', 'Hash', 'Previous hash', 'Status'], mwBlocks.map((block) => [
+      block.index, block.type, block.subject, JSON.stringify(block.state ?? {}), block.timestamp, block.transactions.length, block.validator, block.hash, block.previous_hash,
       report.mwBlockchain.valid ? 'VALID' : 'INVALID',
     ])),
     '',
