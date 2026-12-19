@@ -110,6 +110,16 @@ export interface GatewayTransaction {
   timestamp: string
 }
 
+export interface FiatTransaction {
+  id: string
+  sequence: number
+  type: 'FIAT_CREDIT' | 'FIAT_DEBIT'
+  owner: string
+  amount: number
+  round: number
+  timestamp: string
+}
+
 export interface EthereumSimTransaction {
   origin?: EthereumSimOrigin
   id: string
@@ -185,6 +195,7 @@ export interface SimulationState {
   events: SimulationEvent[]
   history: RoundSnapshot[]
   gatewayTransactions: GatewayTransaction[]
+  fiatTransactions: FiatTransaction[]
   gatewayAvailableIds: string[]
   gatewayNextId: number
   nextTransactionSequence: number
