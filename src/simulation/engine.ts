@@ -54,6 +54,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const gatewayTransactions = [...state.gatewayTransactions]
   let gatewayAvailableIds = [...state.gatewayAvailableIds]
   let gatewayNextId = state.gatewayNextId
+  let nextTransactionSequence = state.nextTransactionSequence
   const ethereumTransactions = [...state.ethereumTransactions]
   const buckets = new Map<string, UsageBucket>()
   const marketAvailableAtStart = market.mwcAvailable
@@ -89,18 +90,18 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         selectedAssets.forEach((assetId) => {
           ethereumTransactions.push(executeTransfer({
             assetId, owner: user.id, from: 'MARKET', to: 'GATEWAY',
-            round: nextRound, requestedAt: timestamp,
+            round: nextRound, requestedAt: timestamp, sequence: nextTransactionSequence++,
           }))
           ethereumTransactions.push(executeBurn({
             assetId, owner: user.id, holder: 'GATEWAY',
-            umsAmount: config.umsPerMwc, round: nextRound, requestedAt: timestamp,
+            umsAmount: config.umsPerMwc, round: nextRound, requestedAt: timestamp, sequence: nextTransactionSequence++,
           }))
           const allocated = acquireInternalIdentifier(gatewayAvailableIds, gatewayNextId)
           gatewayAvailableIds = allocated.availableIds
           gatewayNextId = allocated.nextId
           gatewayTransactions.push(createInternalTransaction({
             type: 'MINT_INTERNAL', internalId: allocated.identifier, owner: user.id,
-            umsAmount: config.umsPerMwc, round: nextRound, timestamp,
+            umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
           }))
           gatewayTransactions.push(createInternalTransaction({
             type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
@@ -169,7 +170,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         gatewayNextId = allocated.nextId
         gatewayTransactions.push(createInternalTransaction({
           type: 'MINT_INTERNAL', internalId: allocated.identifier, owner: user.id,
-          umsAmount: config.umsPerMwc, round: nextRound, timestamp,
+          umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
         }))
         const internalBurn = createInternalTransaction({
           type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
@@ -184,6 +185,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
           mwnAmount: 1,
           round: nextRound,
           requestedAt: timestamp,
+          sequence: nextTransactionSequence++,
         })
         const mintTransaction = executeMintOrder(mintOrder)
         ethereumTransactions.push({ ...mintTransaction, gatewayTransactionId: internalBurn.id })
@@ -225,6 +227,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     gatewayTransactions,
     gatewayAvailableIds,
     gatewayNextId,
+    nextTransactionSequence,
     ethereumTransactions,
     report: null,
   }
