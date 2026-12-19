@@ -41,7 +41,11 @@ Para instruções de execução, endpoints, limites e testes, consulte [`node-ag
 3. Use **Pausar**, **Continuar**, **Parar** e **Resetar** para controlar o ciclo.
 4. Selecione a velocidade e o limite de rodadas; `∞ infinito` continua até Parar.
 5. Abra **Parâmetros do protótipo** para ajustar valores, perfis, demanda, custos e seed. Use **Aplicar e resetar** para iniciar uma nova execução com a configuração.
-6. Ao parar ou atingir o limite, use **CSV** ou **JSON** no relatório final.
+6. Ao parar ou atingir o limite, use os formatos disponíveis na seção de relatório final (CSV, JSON e Markdown).
+
+## Padrão de relatórios e anexos
+
+A geração e a evolução dos relatórios executivos, anexos técnicos e dados estruturados devem seguir o padrão versionado em [`docs/PADRAO_RELATORIOS_ANEXOS_NECO_MWN_UMS.md`](./docs/PADRAO_RELATORIOS_ANEXOS_NECO_MWN_UMS.md). Qualquer alteração no modelo de dados, eventos, transações, indicadores ou cadeias deve avaliar e atualizar, quando afetados, os formatos de saída e este documento na mesma evolução.
 
 ## Estrutura principal
 
