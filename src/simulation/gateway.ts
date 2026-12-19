@@ -2,6 +2,7 @@ import type { GatewayMintOrder } from './types'
 
 export function createMintOrder(input: {
   owner: string
+  internalId: string
   availableUms: number
   umsAmount: number
   mwnAmount: number
@@ -18,6 +19,7 @@ export function createMintOrder(input: {
 
   return {
     id: `ETHSIM-MINT-R${input.round}-${encodeURIComponent(input.owner)}-${globalThis.crypto.randomUUID()}`,
+    internalId: input.internalId,
     sequence: input.sequence ?? 0,
     type: 'MINT',
     owner: input.owner,
