@@ -191,9 +191,9 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
           mwnAmount: 1,
           round: nextRound,
           requestedAt: timestamp,
-          sequence: nextTransactionSequence++,
+          sequence: internalMint.sequence,
         })
-        const mintTransaction = executeMintOrder(mintOrder)
+        const mintTransaction = executeMintOrder(mintOrder, nextTransactionSequence++)
         ethereumTransactions.push({ ...mintTransaction, gatewayTransactionId: internalMint.id })
         const internalBurn = createInternalTransaction({
           type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
