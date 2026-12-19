@@ -198,7 +198,6 @@ export interface SimulationState {
   history: RoundSnapshot[]
   gatewayTransactions: GatewayTransaction[]
   fiatTransactions: FiatTransaction[]
-  gatewayAvailableIds: string[]
   gatewayNextId: number
   nextTransactionSequence: number
   ethereumTransactions: EthereumSimTransaction[]
