@@ -81,6 +81,7 @@ export interface SimulationTotals {
 
 export interface GatewayMintOrder {
   id: string
+  internalId: string
   sequence: number
   type: 'MINT'
   owner: string
