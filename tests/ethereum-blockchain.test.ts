@@ -36,7 +36,7 @@ describe('Ethereum_sim · cadeia independente', () => {
     const gatewayBlocks = buildBlockchain(state)
     chainTransactions.forEach((transaction) => {
       const originBlock = gatewayBlocks.find((block) =>
-        block.transactions.some((record) => record.id === `${transaction.id}:GATEWAY-ORDER`),
+        block.transactions.some((record) => record.id === `${transaction.id}:ETHEREUM-RECORD`),
       )
       expect(originBlock).toBeDefined()
       expect(transaction.origin).toEqual({
@@ -46,7 +46,9 @@ describe('Ethereum_sim · cadeia independente', () => {
         transactionId: `${transaction.id}:GATEWAY-ORDER`,
       })
     })
-    expect(chain.slice(1).every((block) => block.type === 'MINT_BATCH')).toBe(true)
+    expect(chain.slice(1).every((block) => block.type === 'MINT_BATCH' || block.type === 'TRANSACTION_BATCH')).toBe(true)
+    expect(chainTransactions.some((transaction) => transaction.type === 'TRANSFER')).toBe(true)
+    expect(chainTransactions.some((transaction) => transaction.type === 'BURN')).toBe(true)
     expect(validateEthereumSimChain(chain, gatewayBlocks)).toEqual({
       valid: true,
       message: 'CHAIN VALID · hashes e referências cruzadas verificadas nas duas cadeias',
@@ -103,7 +105,7 @@ describe('Ethereum_sim · cadeia independente', () => {
     const result = validateEthereumSimChain(internallyValidAlteredChain, sourceBlocks)
     expect(result.valid).toBe(false)
     expect(result.message).toContain('CROSS-CHAIN INVALID')
-    expect(result.message).toContain('dados do MINT divergem da ordem Gateway')
+    expect(result.message).toContain('operação Ethereum diverge do registro MWBlockchain')
   })
 
   it('mantém apenas o Genesis quando ainda não houve emissão', () => {
