@@ -233,6 +233,7 @@ export interface SimulationState {
   totals: SimulationTotals
   events: SimulationEvent[]
   validationRecords: UmsConversionValidationRecord[]
+  validatorQueue: string[]
   history: RoundSnapshot[]
   gatewayTransactions: GatewayTransaction[]
   fiatTransactions: FiatTransaction[]
