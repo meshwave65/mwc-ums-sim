@@ -11,6 +11,7 @@ export function createMintOrder(input: {
   sequence?: number
 }): GatewayMintOrder {
   if (!input.owner.trim()) throw new Error('MINT order requires an owner')
+  if (!input.internalId.trim()) throw new Error('MINT order requires an internal MWN identifier')
   if (!Number.isFinite(input.availableUms) || input.availableUms < 0) throw new Error('Gateway requires a valid UMS wallet balance')
   if (!Number.isFinite(input.umsAmount) || input.umsAmount <= 0) throw new Error('MINT order requires a positive UMS amount')
   if (input.availableUms < input.umsAmount) throw new Error('Gateway rejected MINT: insufficient UMS balance')
