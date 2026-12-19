@@ -1,5 +1,5 @@
 import { clamp, createRandom, randomBetween } from './random'
-import { createInternalIdentifier, createInternalTransaction, createMintOrder } from './gateway'
+import { allocateInternalIdentifier, createInternalTransaction, createMintOrder, releaseInternalIdentifier } from './gateway'
 import { executeBurn, executeMintOrder, executeTransfer } from './ethereumSim'
 import type { EventTone, ServiceDefinition, SimulationConfig, SimulationEvent, SimulationState, UserState } from './types'
 
@@ -54,6 +54,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const gatewayTransactions = [...state.gatewayTransactions]
   const fiatTransactions = [...state.fiatTransactions]
   let gatewayNextId = state.gatewayNextId
+  let gatewayAvailableIds = [...(state.gatewayAvailableIds ?? [])]
   let nextTransactionSequence = state.nextTransactionSequence
   const ethereumTransactions = [...state.ethereumTransactions]
   const buckets = new Map<string, UsageBucket>()
@@ -105,16 +106,19 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
             assetId, owner: user.id, holder: 'GATEWAY',
             umsAmount: config.umsPerMwc, round: nextRound, requestedAt: timestamp, sequence: nextTransactionSequence++,
           }))
-          const allocated = createInternalIdentifier(gatewayNextId)
+          const allocated = allocateInternalIdentifier(gatewayNextId, gatewayAvailableIds)
           gatewayNextId = allocated.nextId
+          gatewayAvailableIds = allocated.availableIds
           gatewayTransactions.push(createInternalTransaction({
             type: 'MINT_INTERNAL', internalId: allocated.identifier, owner: user.id,
             umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
+            identifierReused: allocated.reused,
           }))
           gatewayTransactions.push(createInternalTransaction({
             type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
             umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
           }))
+          gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
         })
         availableCapacity += restoredUms
         market.mwcAvailable -= mwcUsed
@@ -172,11 +176,13 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     if (conversionBlocks > 0) {
       const convertedUms = conversionBlocks * config.umsPerMwc
       for (let index = 0; index < conversionBlocks; index += 1) {
-        const allocated = createInternalIdentifier(gatewayNextId)
-          gatewayNextId = allocated.nextId
+        const allocated = allocateInternalIdentifier(gatewayNextId, gatewayAvailableIds)
+        gatewayNextId = allocated.nextId
+        gatewayAvailableIds = allocated.availableIds
         gatewayTransactions.push(createInternalTransaction({
           type: 'MINT_INTERNAL', internalId: allocated.identifier, owner: user.id,
           umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
+          identifierReused: allocated.reused,
         }))
         const internalMint = gatewayTransactions[gatewayTransactions.length - 1]
         const mintOrder = createMintOrder({
@@ -196,6 +202,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
           umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
         })
         gatewayTransactions.push(internalBurn)
+        gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
         fiatTransactions.push({
           id: `FIAT-CREDIT-R${nextRound}-${globalThis.crypto.randomUUID()}`,
           sequence: nextTransactionSequence++,
@@ -243,6 +250,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     gatewayTransactions,
     fiatTransactions,
     gatewayNextId,
+    gatewayAvailableIds,
     nextTransactionSequence,
     ethereumTransactions,
     report: null,
