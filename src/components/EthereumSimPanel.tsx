@@ -16,6 +16,8 @@ export function EthereumSimPanel({ state }: Props) {
   const sourceBlocks = useMemo(() => buildBlockchain(state), [state])
   const validation = validateEthereumSimChain(blocks, sourceBlocks)
   const transactionCount = blocks.reduce((total, block) => total + block.transactions.length, 0)
+  const operationLogs = blocks.flatMap((block) => block.transactions.map((transaction) => ({ ...transaction, blockNumber: block.number })))
+    .sort((a, b) => a.round - b.round || a.sequence - b.sequence)
   const mintedAmount = state.ethereumTransactions.filter((transaction) => transaction.type === 'MINT').reduce((total, transaction) => total + transaction.mwnAmount, 0)
 
   return <section className="mw-blockchain-section">
@@ -71,6 +73,16 @@ export function EthereumSimPanel({ state }: Props) {
             ))}
           </div>
         </div>}
+        <div className="mw-detail">
+          <div className="section-heading compact"><div><p className="eyebrow eyebrow-amber">Auditoria do protocolo</p><h3>Log de ativos · Ethereum_sim</h3></div><span className="event-count">{operationLogs.length} operações</span></div>
+          <div className="mw-table-wrap"><table><thead><tr><th>Seq.</th><th>Bloco</th><th>Operação</th><th>Identificador externo</th><th>Usuário</th><th>Origem → destino</th><th>UMS / MWN</th><th>Gateway TX</th></tr></thead><tbody>
+            {operationLogs.length === 0 ? <tr><td colSpan={8}>Nenhuma operação MINT, TRANSFER ou BURN registrada nesta simulação.</td></tr> : operationLogs.map((tx) => <tr key={tx.id}>
+              <td>{tx.sequence}</td><td>{tx.blockNumber}</td><td><strong>{tx.type}</strong></td><td className="mw-hash">{tx.assetId}</td><td>{tx.owner}</td>
+              <td>{tx.from || tx.to ? (tx.from ?? '—') + ' → ' + (tx.to ?? '—') : tx.holder}</td>
+              <td>{formatNumber(tx.umsAmount)} UMS / {formatNumber(tx.mwnAmount)} MWN</td><td className="mw-hash">{tx.gatewayTransactionId ?? '—'}</td>
+            </tr>)}
+          </tbody></table></div>
+        </div>
       </div>
       <aside className="panel-surface mw-status-panel">
         <div className="section-heading compact">
