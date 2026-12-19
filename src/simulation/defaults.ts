@@ -82,7 +82,6 @@ export function createInitialState(config: SimulationConfig): SimulationState {
     history: [{ round: 0, timestamp: new Date().toISOString(), users: users.map((user) => ({ ...user })), market: { ...market }, totals: { ...totals } }],
     gatewayTransactions: [],
     fiatTransactions: [],
-    gatewayAvailableIds: [],
     gatewayNextId: 1,
     nextTransactionSequence: 1,
     ethereumTransactions: [],
