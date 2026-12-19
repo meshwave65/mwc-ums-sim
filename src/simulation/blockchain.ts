@@ -80,9 +80,9 @@ function roundTransactions(
   snapshot.users.forEach((user) => {
     const prior = previous?.users.find((item) => item.id === user.id)
     const changes = diff(user, prior)
-    if (changes.service > 0) transactions.push({ id: \`TX-\${snapshot.round}-SERVICE-\${user.id}\`, type: 'SERVICE', user: user.id, count: changes.service, details: \`\${changes.service} operações de serviços executadas pelo simulador\` })
-    if (changes.pouw > 0) transactions.push({ id: \`TX-\${snapshot.round}-POUW-\${user.id}\`, type: 'POUW', user: user.id, count: changes.pouw, details: \`\${changes.pouw} UMS reconhecidas pelo PoUW do simulador\` })
-    if (changes.reconversion > 0) transactions.push({ id: \`TX-\${snapshot.round}-RECONVERSION-\${user.id}\`, type: 'MWC_RECONVERSION', user: user.id, count: changes.reconversion, details: \`\${changes.reconversion} MWN reconvertidas pelo mercado\` })
+    if (changes.service > 0) transactions.push({ id: `TX-${snapshot.round}-SERVICE-${user.id}`, type: 'SERVICE', user: user.id, count: changes.service, details: `${changes.service} operações de serviços executadas pelo simulador` })
+    if (changes.pouw > 0) transactions.push({ id: `TX-${snapshot.round}-POUW-${user.id}`, type: 'POUW', user: user.id, count: changes.pouw, details: `${changes.pouw} UMS reconhecidas pelo PoUW do simulador` })
+    if (changes.reconversion > 0) transactions.push({ id: `TX-${snapshot.round}-RECONVERSION-${user.id}`, type: 'MWC_RECONVERSION', user: user.id, count: changes.reconversion, details: `${changes.reconversion} MWN reconvertidas pelo mercado` })
   })
   gatewayTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
     transactions.push({
@@ -92,18 +92,18 @@ function roundTransactions(
       umsAmount: transaction.umsAmount,
       count: transaction.mwnAmount,
       internalId: transaction.internalId,
-      details: \`\${transaction.type} · \${transaction.internalId} · \${transaction.umsAmount} UMS\`,
+      details: `${transaction.type} · ${transaction.internalId} · ${transaction.umsAmount} UMS`,
     })
   })
   ethereumTransactions.filter((transaction) => transaction.round === snapshot.round).forEach((transaction) => {
     transactions.push({
-      id: \`\${transaction.id}:ETHEREUM-RECORD\`,
+      id: `${transaction.id}:ETHEREUM-RECORD`,
       type: 'ETHEREUM_OPERATION',
       user: transaction.owner,
       count: transaction.mwnAmount,
       assetId: transaction.assetId,
       operation: transaction.type,
-      details: \`\${transaction.type} · \${transaction.assetId}\${transaction.from ? \` · \${transaction.from} → \${transaction.to ?? ''}\` : ''}\`,
+      details: `${transaction.type} · ${transaction.assetId}${transaction.from ? ` · ${transaction.from} → ${transaction.to ?? ''}` : ''}`,
     })
   })
   return transactions
