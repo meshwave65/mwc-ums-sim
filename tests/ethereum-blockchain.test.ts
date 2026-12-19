@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { buildEthereumSimChain, validateEthereumSimChain, type EthereumSimBlock } from '../src/simulation/ethereumBlockchain'
 import { ETHEREUM_SIM_CHAIN_ID } from '../src/simulation/ethereumSim'
 import { buildBlockchain, sha256 } from '../src/simulation/blockchain'
-import { runRounds } from './helpers'
+import { regressionConfig, runRounds } from './helpers'
 
 function rehashEthereumChain(blocks: EthereumSimBlock[]): EthereumSimBlock[] {
   const rehashed: EthereumSimBlock[] = []
@@ -17,7 +17,9 @@ function rehashEthereumChain(blocks: EthereumSimBlock[]): EthereumSimBlock[] {
 
 describe('Ethereum_sim · cadeia independente', () => {
   it('cria Genesis e blocos com as emissões MINT executadas', () => {
-    const state = runRounds(40)
+    const config = regressionConfig('ethereum-chain-cycle')
+    config.services = config.services.map((service) => ({ ...service, demand: Math.round(service.demand * 1.5) }))
+    const state = runRounds(40, config)
     const chain = buildEthereumSimChain(state)
     const chainTransactions = chain.flatMap((block) => block.transactions)
 
