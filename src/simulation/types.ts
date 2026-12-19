@@ -109,6 +109,7 @@ export interface GatewayTransaction {
   mwnAmount: number
   round: number
   timestamp: string
+  identifierReused?: boolean
 }
 
 export interface FiatTransaction {
@@ -199,6 +200,7 @@ export interface SimulationState {
   gatewayTransactions: GatewayTransaction[]
   fiatTransactions: FiatTransaction[]
   gatewayNextId: number
+  gatewayAvailableIds: string[]
   nextTransactionSequence: number
   ethereumTransactions: EthereumSimTransaction[]
   report: FinalReport | null
