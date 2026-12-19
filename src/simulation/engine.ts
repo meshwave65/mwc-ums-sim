@@ -48,6 +48,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const nextRound = state.round + 1
   const timestamp = new Date().toISOString()
   const random = createRandom(config.seed ? `${config.seed}:${nextRound}` : undefined)
+  const validatorRandom = createRandom(config.seed ? `${config.seed}:${nextRound}:validators` : undefined)
   const users = cloneUsers(state.users)
   const market = { ...state.market, mwnEthIds: [...state.market.mwnEthIds] }
   const totals = { ...state.totals }
@@ -198,9 +199,11 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         ...Array.from({ length: Math.max(0, 5 - selectedRealIds.length) }, (_, index) => ({ id: `VIRTUAL-${String(index + 1).padStart(2, '0')}`, nodeType: 'virtual' as const })),
       ]
 
-      const votes = simulateValidatorVotes(selectedValidators, random, timestamp)
+      const votes = simulateValidatorVotes(selectedValidators, validatorRandom, timestamp)
       const result = evaluateValidation(votes)
-      const decision = result.decision === 'approved' ? 'VALIDO' : result.decision === 'rejected' ? 'REJEITADO' : 'INCONCLUSIVO'
+      const materialIsValid = materialValidation.checks.every((check) => check.passed)
+      const finalDecision = materialIsValid ? result.decision : 'rejected'
+      const decision = finalDecision === 'approved' ? 'VALIDO' : finalDecision === 'rejected' ? 'REJEITADO' : 'INCONCLUSIVO'
 
       validationRecords.push({
         id: `VALIDATION-${state.simulationId}-R${nextRound}-${user.id}`,
@@ -218,13 +221,13 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         checks: materialValidation.checks.map((check) => ({ ...check })),
       })
 
-      if (result.decision !== 'approved') {
+      if (finalDecision !== 'approved') {
         addRoundEvent(
           events,
           nextRound,
           'danger',
           'CONVERSÃO REJEITADA',
-          `${user.id}: conversão de ${convertedUms.toLocaleString('pt-BR')} UMS ${decision.toLowerCase()} após votação. Votos válidos: ${result.validVotes}; peso favorável: ${result.approvalWeight}; peso contrário: ${result.rejectionWeight}.`,
+          `${user.id}: conversão de ${convertedUms.toLocaleString('pt-BR')} UMS ${decision.toLowerCase()}. ${materialIsValid ? 'Validação material aprovada.' : 'Bloqueada por falha na validação material: ' + materialValidation.checks.filter((check) => !check.passed).map((check) => check.message).join(' ')} Votos válidos: ${result.validVotes}; peso favorável: ${result.approvalWeight}; peso contrário: ${result.rejectionWeight}.`,
         )
       } else {
       addRoundEvent(
