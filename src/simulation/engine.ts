@@ -1,5 +1,5 @@
 import { clamp, createRandom, randomBetween } from './random'
-import { acquireInternalIdentifier, createInternalTransaction, createMintOrder, releaseInternalIdentifier } from './gateway'
+import { createInternalIdentifier, createInternalTransaction, createMintOrder } from './gateway'
 import { executeBurn, executeMintOrder, executeTransfer } from './ethereumSim'
 import type { EventTone, ServiceDefinition, SimulationConfig, SimulationEvent, SimulationState, UserState } from './types'
 
@@ -53,7 +53,6 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const events = [...state.events]
   const gatewayTransactions = [...state.gatewayTransactions]
   const fiatTransactions = [...state.fiatTransactions]
-  let gatewayAvailableIds = [...state.gatewayAvailableIds]
   let gatewayNextId = state.gatewayNextId
   let nextTransactionSequence = state.nextTransactionSequence
   const ethereumTransactions = [...state.ethereumTransactions]
@@ -106,8 +105,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
             assetId, owner: user.id, holder: 'GATEWAY',
             umsAmount: config.umsPerMwc, round: nextRound, requestedAt: timestamp, sequence: nextTransactionSequence++,
           }))
-          const allocated = acquireInternalIdentifier(gatewayAvailableIds, gatewayNextId)
-          gatewayAvailableIds = allocated.availableIds
+          const allocated = createInternalIdentifier(gatewayNextId)
           gatewayNextId = allocated.nextId
           gatewayTransactions.push(createInternalTransaction({
             type: 'MINT_INTERNAL', internalId: allocated.identifier, owner: user.id,
@@ -117,7 +115,6 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
             type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
             umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
           }))
-          gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
         })
         availableCapacity += restoredUms
         market.mwcAvailable -= mwcUsed
@@ -175,9 +172,8 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     if (conversionBlocks > 0) {
       const convertedUms = conversionBlocks * config.umsPerMwc
       for (let index = 0; index < conversionBlocks; index += 1) {
-        const allocated = acquireInternalIdentifier(gatewayAvailableIds, gatewayNextId)
-        gatewayAvailableIds = allocated.availableIds
-        gatewayNextId = allocated.nextId
+        const allocated = createInternalIdentifier(gatewayNextId)
+          gatewayNextId = allocated.nextId
         gatewayTransactions.push(createInternalTransaction({
           type: 'MINT_INTERNAL', internalId: allocated.identifier, owner: user.id,
           umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
@@ -200,7 +196,6 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
           umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
         })
         gatewayTransactions.push(internalBurn)
-        gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
         fiatTransactions.push({
           id: `FIAT-CREDIT-R${nextRound}-${globalThis.crypto.randomUUID()}`,
           sequence: nextTransactionSequence++,
@@ -247,7 +242,6 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     history: [...state.history, snapshotState({ ...state, round: nextRound, users, market, totals }, timestamp)],
     gatewayTransactions,
     fiatTransactions,
-    gatewayAvailableIds,
     gatewayNextId,
     nextTransactionSequence,
     ethereumTransactions,
