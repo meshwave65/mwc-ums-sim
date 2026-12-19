@@ -53,6 +53,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const totals = { ...state.totals }
   const events = [...state.events]
   const validationRecords: UmsConversionValidationRecord[] = [...(state.validationRecords ?? [])]
+  let validatorQueue = [...(state.validatorQueue ?? users.map((user) => user.id))]
   const gatewayTransactions = [...state.gatewayTransactions]
   const fiatTransactions = [...state.fiatTransactions]
   let gatewayNextId = state.gatewayNextId
@@ -188,6 +189,15 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         requestedMwn: conversionBlocks,
       })
 
+      const eligibleNodeIds = new Set(users.map((node) => node.id))
+      validatorQueue = [...validatorQueue.filter((id) => eligibleNodeIds.has(id)), ...users.map((node) => node.id).filter((id) => !validatorQueue.includes(id))]
+      const selectedRealIds = validatorQueue.slice(0, Math.min(5, validatorQueue.length))
+      validatorQueue = [...validatorQueue.slice(selectedRealIds.length), ...selectedRealIds]
+      const selectedValidators = [
+        ...selectedRealIds.map((id) => ({ id, nodeType: 'real' as const })),
+        ...Array.from({ length: Math.max(0, 5 - selectedRealIds.length) }, (_, index) => ({ id: `VIRTUAL-${String(index + 1).padStart(2, '0')}`, nodeType: 'virtual' as const })),
+      ]
+
       validationRecords.push({
         id: `VALIDATION-${state.simulationId}-R${nextRound}-${user.id}`,
         round: nextRound,
@@ -196,6 +206,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         requestedUms: convertedUms,
         requestedMwn: conversionBlocks,
         decision: validation.decision === 'approved' ? 'VALIDO' : 'REJEITADO',
+        selectedValidators,
         checks: validation.checks.map((check) => ({ ...check })),
       })
 
@@ -290,6 +301,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
     totals,
     events: events.slice(-MAX_EVENTS),
     validationRecords,
+    validatorQueue,
     history: [...state.history, snapshotState({ ...state, round: nextRound, users, market, totals }, timestamp)],
     gatewayTransactions,
     fiatTransactions,
