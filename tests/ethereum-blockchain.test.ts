@@ -43,7 +43,7 @@ describe('Ethereum_sim · cadeia independente', () => {
         chainId: 'mwc-ums-simulator-v1',
         blockNumber: originBlock?.index,
         blockHash: originBlock?.hash,
-        transactionId: `${transaction.id}:GATEWAY-ORDER`,
+        transactionId: `${transaction.id}:ETHEREUM-RECORD`,
       })
     })
     expect(chain.slice(1).every((block) => block.type === 'MINT_BATCH' || block.type === 'TRANSACTION_BATCH')).toBe(true)
