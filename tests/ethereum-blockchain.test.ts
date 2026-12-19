@@ -17,7 +17,7 @@ function rehashEthereumChain(blocks: EthereumSimBlock[]): EthereumSimBlock[] {
 
 describe('Ethereum_sim · cadeia independente', () => {
   it('cria Genesis e blocos com as emissões MINT executadas', () => {
-    const state = runRounds(10)
+    const state = runRounds(40)
     const chain = buildEthereumSimChain(state)
     const chainTransactions = chain.flatMap((block) => block.transactions)
 
@@ -49,6 +49,10 @@ describe('Ethereum_sim · cadeia independente', () => {
     expect(chain.slice(1).every((block) => block.type === 'MINT_BATCH' || block.type === 'TRANSACTION_BATCH')).toBe(true)
     expect(chainTransactions.some((transaction) => transaction.type === 'TRANSFER')).toBe(true)
     expect(chainTransactions.some((transaction) => transaction.type === 'BURN')).toBe(true)
+    expect(gatewayBlocks.some((block) => block.transactions.some((record) => record.type === 'GATEWAY_MINT_INTERNAL'))).toBe(true)
+    expect(gatewayBlocks.some((block) => block.transactions.some((record) => record.type === 'GATEWAY_BURN_INTERNAL'))).toBe(true)
+    expect(gatewayBlocks.some((block) => block.transactions.some((record) => record.type === 'FIAT_CREDIT'))).toBe(true)
+    expect(gatewayBlocks.some((block) => block.transactions.some((record) => record.type === 'FIAT_DEBIT'))).toBe(true)
     expect(validateEthereumSimChain(chain, gatewayBlocks)).toEqual({
       valid: true,
       message: 'CHAIN VALID · hashes e referências cruzadas verificadas nas duas cadeias',
