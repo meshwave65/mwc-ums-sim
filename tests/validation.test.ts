@@ -3,6 +3,41 @@ import { evaluateValidation, simulateValidatorVotes, type ValidationBallot } fro
 
 const ballot = (nodeType: ValidationBallot['nodeType'], vote: ValidationBallot['vote']): ValidationBallot => ({ nodeType, vote })
 
+
+describe('seleção de validadores reais', () => {
+  it('exclui o solicitante e seleciona dois outros nós', async () => {
+    const { selectRealValidators } = await import('../src/simulation/validation')
+    const result = selectRealValidators(
+      ['USER-01', 'USER-02', 'USER-03', 'USER-04', 'USER-05'],
+      ['USER-01', 'USER-02', 'USER-03', 'USER-04', 'USER-05'],
+      'USER-01',
+    )
+
+    expect(result.selectedIds).toEqual(['USER-02', 'USER-03'])
+    expect(result.selectedIds).not.toContain('USER-01')
+    expect(result.queue).toEqual(['USER-04', 'USER-05', 'USER-01', 'USER-02', 'USER-03'])
+  })
+
+  it('mantém o rodízio da fila entre operações consecutivas', async () => {
+    const { selectRealValidators } = await import('../src/simulation/validation')
+    const eligible = ['USER-01', 'USER-02', 'USER-03', 'USER-04', 'USER-05']
+    const first = selectRealValidators(eligible, eligible, 'USER-01')
+    const second = selectRealValidators(first.queue, eligible, 'USER-01')
+
+    expect(first.selectedIds).toEqual(['USER-02', 'USER-03'])
+    expect(second.selectedIds).toEqual(['USER-04', 'USER-05'])
+    expect(second.selectedIds).not.toContain('USER-01')
+  })
+
+  it('completa com validadores virtuais se não houver dois reais elegíveis', async () => {
+    const { selectRealValidators } = await import('../src/simulation/validation')
+    const result = selectRealValidators(['USER-01'], ['USER-01'], 'USER-01')
+
+    expect(result.selectedIds).toEqual([])
+    expect(result.queue).toEqual(['USER-01'])
+  })
+})
+
 describe('votos individuais simulados', () => {
   it('registra voto, peso e timestamp de cada posição', () => {
     const values = [0.1, 0.3, 0.6, 0.8, 0.99]

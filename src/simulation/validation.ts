@@ -31,6 +31,43 @@ export function simulateValidatorVotes(
   })
 }
 
+
+export interface RealValidatorSelection {
+  selectedIds: string[]
+  queue: string[]
+}
+
+/**
+ * Seleciona validadores reais em ordem de fila, sem permitir autovalidação.
+ * Cada posição examinada avança para o fim da fila; os selecionados também
+ * retornam ao fim, preservando o rodízio entre os nós elegíveis.
+ */
+export function selectRealValidators(
+  queue: string[],
+  eligibleIds: string[],
+  requesterId: string,
+  count = 2,
+): RealValidatorSelection {
+  const eligible = [...new Set(eligibleIds)]
+  const eligibleSet = new Set(eligible)
+  const normalizedQueue = [
+    ...queue.filter((id, index) => eligibleSet.has(id) && queue.indexOf(id) === index),
+    ...eligible.filter((id) => !queue.includes(id)),
+  ]
+  const nextQueue = [...normalizedQueue]
+  const selectedIds: string[] = []
+  let inspected = 0
+
+  while (nextQueue.length > 0 && inspected < normalizedQueue.length && selectedIds.length < count) {
+    const candidate = nextQueue.shift()!
+    nextQueue.push(candidate)
+    inspected += 1
+    if (candidate !== requesterId) selectedIds.push(candidate)
+  }
+
+  return { selectedIds, queue: nextQueue }
+}
+
 export interface ValidationResult {
   decision: ValidationDecision
   validVotes: number
