@@ -1,7 +1,7 @@
 import { clamp, createRandom, randomBetween } from './random'
 import { allocateInternalIdentifier, createInternalTransaction, createMintOrder, releaseInternalIdentifier } from './gateway'
 import { executeBurn, executeMintOrder, executeTransfer } from './ethereumSim'
-import { evaluateValidation, simulateValidatorVotes, validateUmsConversion } from './validation'
+import { evaluateValidation, selectRealValidators, simulateValidatorVotes, validateUmsConversion } from './validation'
 import type { EventTone, ServiceDefinition, SimulationConfig, SimulationEvent, SimulationState, UmsConversionValidationRecord, UserState } from './types'
 
 const MAX_EVENTS = 360
@@ -190,10 +190,10 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
         requestedMwn: conversionBlocks,
       })
 
-      const eligibleNodeIds = new Set(users.map((node) => node.id))
-      validatorQueue = [...validatorQueue.filter((id) => eligibleNodeIds.has(id)), ...users.map((node) => node.id).filter((id) => !validatorQueue.includes(id))]
-      const selectedRealIds = validatorQueue.slice(0, Math.min(2, validatorQueue.length))
-      validatorQueue = [...validatorQueue.slice(selectedRealIds.length), ...selectedRealIds]
+      const eligibleNodeIds = users.map((node) => node.id)
+      const selection = selectRealValidators(validatorQueue, eligibleNodeIds, user.id, 2)
+      const selectedRealIds = selection.selectedIds
+      validatorQueue = selection.queue
       const selectedValidators = [
         ...selectedRealIds.map((id) => ({ id, nodeType: 'real' as const })),
         ...Array.from({ length: Math.max(0, 5 - selectedRealIds.length) }, (_, index) => ({ id: `VIRTUAL-${String(index + 1).padStart(2, '0')}`, nodeType: 'virtual' as const })),
