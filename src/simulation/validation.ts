@@ -67,7 +67,7 @@ export function selectRealValidators(
   const selectionCount = Math.max(0, Math.floor(count))
 
   while (selectedIds.length < selectionCount) {
-    const candidates = nextQueue.filter((id) => id !== requesterId)
+    const candidates = nextQueue.filter((id) => id !== requesterId && !selectedIds.includes(id))
     if (candidates.length === 0) break
 
     const sample = Math.max(0, Math.min(0.999999999999, random()))

@@ -13,6 +13,15 @@ describe('seleção aleatória de validadores reais', () => {
     expect(result.queue).toEqual(['USER-03', 'USER-04', 'USER-05', 'USER-01', 'USER-06', 'USER-02'])
   })
 
+  it('não repete o mesmo nó quando o sorteio volta a apontar para o último candidato', () => {
+    const queue = ['USER-01', 'USER-02', 'USER-03', 'USER-04', 'USER-05', 'USER-06', 'USER-07', 'USER-08', 'USER-09', 'USER-10']
+    const result = selectRealValidators(queue, queue, 'USER-01', 2, () => 0.999999999999)
+
+    expect(result.selectedIds).toEqual(['USER-10', 'USER-09'])
+    expect(new Set(result.selectedIds).size).toBe(2)
+    expect(result.selectedIds).not.toContain('USER-01')
+  })
+
   it('preserva o rodízio entre operações consecutivas', () => {
     const eligible = ['USER-01', 'USER-02', 'USER-03', 'USER-04', 'USER-05']
     const first = selectRealValidators(eligible, eligible, 'USER-01', 2, () => 0)
