@@ -10,10 +10,13 @@ describe('documentos PDF nativos', () => {
   it('monta o relatório executivo com indicadores, narrativa e participantes', () => {
     const html = buildReportHtml(report, 'executive')
     expect(html).toContain('Relatório Executivo')
-    expect(html).toContain('Síntese da execução')
-    expect(html).toContain('Saldo final de UMS por participante')
+    expect(html).toContain('Sumário executivo')
+    expect(html).toContain('Figura 3 · Saldo final de UMS por usuário')
     expect(html).toContain(report.simulationId)
     expect(html).toContain('Serviços executados')
+    expect(html).toContain('Figura 1 · Evolução acumulada das UMS reconhecidas')
+    expect(html).toContain('BE THE NETWORK')
+    expect((html.match(/class="page"/g) ?? []).length).toBe(8)
   })
 
   it('monta o anexo técnico com validações, transações, blocos e eventos', () => {
