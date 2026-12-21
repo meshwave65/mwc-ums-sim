@@ -19,7 +19,7 @@ describe('documentos PDF nativos', () => {
   it('monta o anexo técnico com validações, transações, blocos e eventos', () => {
     const html = buildReportHtml(report, 'technical')
     expect(html).toContain('Anexo Técnico')
-    expect(html).toContain('Votos individuais')
+    expect(html).toContain('votos individuais')
     expect(html).toContain('Validações materiais')
     expect(html).toContain('Gateway — MINT/BURN interno')
     expect(html).toContain('Livro FIAT')
