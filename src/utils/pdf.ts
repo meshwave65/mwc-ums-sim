@@ -145,7 +145,7 @@ export function buildReportHtml(report: FinalReport, kind: ReportKind): string {
 }
 
 export function printReportPdf(report: FinalReport, kind: ReportKind): void {
-  const printWindow = window.open('', '_blank', 'noopener,noreferrer')
+  const printWindow = window.open('', '_blank')
   if (!printWindow) {
     window.alert('O navegador bloqueou a janela do relatório. Permita pop-ups para este simulador e tente novamente.')
     return
