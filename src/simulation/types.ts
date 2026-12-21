@@ -210,6 +210,7 @@ export interface FinalReport {
   generatedAt: string
   finishedAt: string
   users: UserReport[]
+  history: RoundSnapshot[]
   market: MarketState
   totals: SimulationTotals
   narrative: string[]
