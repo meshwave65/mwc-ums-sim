@@ -16,6 +16,10 @@ describe('documentos PDF nativos', () => {
     expect(html).toContain('Serviços executados')
     expect(html).toContain('Figura 1 · Evolução acumulada das UMS reconhecidas')
     expect(html).toContain('BE THE NETWORK')
+    expect(html).toContain('class="neco-logo"')
+    expect(html).toContain('Figura 2 · Destino das MWN geradas')
+    expect(html).toContain('Reconvertidas')
+    expect(html).toContain('Disponíveis')
     expect((html.match(/class="page"/g) ?? []).length).toBe(8)
   })
 
