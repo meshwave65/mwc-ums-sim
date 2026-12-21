@@ -49,6 +49,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
   const timestamp = new Date().toISOString()
   const random = createRandom(config.seed ? `${config.seed}:${nextRound}` : undefined)
   const validatorRandom = createRandom(config.seed ? `${config.seed}:${nextRound}:validators` : undefined)
+  const validatorSelectionRandom = createRandom(config.seed ? `${config.seed}:${nextRound}:validator-selection` : undefined)
   const users = cloneUsers(state.users)
   const market = { ...state.market, mwnEthIds: [...state.market.mwnEthIds] }
   const totals = { ...state.totals }
@@ -191,7 +192,7 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
       })
 
       const eligibleNodeIds = users.map((node) => node.id)
-      const selection = selectRealValidators(validatorQueue, eligibleNodeIds, user.id, 2)
+      const selection = selectRealValidators(validatorQueue, eligibleNodeIds, user.id, 2, validatorSelectionRandom)
       const selectedRealIds = selection.selectedIds
       validatorQueue = selection.queue
       const selectedValidators = [
@@ -230,64 +231,64 @@ export function runRound(state: SimulationState, config: SimulationConfig): Simu
           `${user.id}: conversão de ${convertedUms.toLocaleString('pt-BR')} UMS ${decision.toLowerCase()}. ${materialIsValid ? 'Validação material aprovada.' : 'Bloqueada por falha na validação material: ' + materialValidation.checks.filter((check) => !check.passed).map((check) => check.message).join(' ')} Votos válidos: ${result.validVotes}; peso favorável: ${result.approvalWeight}; peso contrário: ${result.rejectionWeight}.`,
         )
       } else {
-      addRoundEvent(
-        events,
-        nextRound,
-        'success',
-        'VALIDAÇÃO UMS → MWN',
-        `${user.id}: operação aprovada por votação ponderada. Votos válidos: ${result.validVotes}; peso favorável: ${result.approvalWeight}; peso contrário: ${result.rejectionWeight}.`,
-      )
-      for (let index = 0; index < conversionBlocks; index += 1) {
-        const allocated = allocateInternalIdentifier(gatewayNextId, gatewayAvailableIds)
-        gatewayNextId = allocated.nextId
-        gatewayAvailableIds = allocated.availableIds
-        gatewayTransactions.push(createInternalTransaction({
-          type: 'MINT_INTERNAL', internalId: allocated.identifier, owner: user.id,
-          umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
-          identifierReused: allocated.reused,
-        }))
-        const internalMint = gatewayTransactions[gatewayTransactions.length - 1]
-        const mintOrder = createMintOrder({
-          owner: user.id,
-          internalId: allocated.identifier,
-          availableUms: user.ums - index * config.umsPerMwc,
-          umsAmount: config.umsPerMwc,
-          mwnAmount: 1,
-          round: nextRound,
-          requestedAt: timestamp,
-          sequence: internalMint.sequence,
-        })
-        const mintTransaction = executeMintOrder(mintOrder, nextTransactionSequence++)
-        ethereumTransactions.push({ ...mintTransaction, gatewayTransactionId: internalMint.id })
-        const internalBurn = createInternalTransaction({
-          type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
-          umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
-        })
-        gatewayTransactions.push(internalBurn)
-        gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
-        fiatTransactions.push({
-          id: `FIAT-CREDIT-R${nextRound}-${globalThis.crypto.randomUUID()}`,
-          sequence: nextTransactionSequence++,
-          type: 'FIAT_CREDIT',
-          owner: user.id,
-          amount: config.brlPerMwc,
-          round: nextRound,
-          timestamp,
-        })
-        market.mwnEthIds.push(mintTransaction.assetId)
-      }
+        addRoundEvent(
+          events,
+          nextRound,
+          'success',
+          'VALIDAÇÃO UMS → MWN',
+          `${user.id}: operação aprovada por votação ponderada. Votos válidos: ${result.validVotes}; peso favorável: ${result.approvalWeight}; peso contrário: ${result.rejectionWeight}.`,
+        )
+        for (let index = 0; index < conversionBlocks; index += 1) {
+          const allocated = allocateInternalIdentifier(gatewayNextId, gatewayAvailableIds)
+          gatewayNextId = allocated.nextId
+          gatewayAvailableIds = allocated.availableIds
+          gatewayTransactions.push(createInternalTransaction({
+            type: 'MINT_INTERNAL', internalId: allocated.identifier, owner: user.id,
+            umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
+            identifierReused: allocated.reused,
+          }))
+          const internalMint = gatewayTransactions[gatewayTransactions.length - 1]
+          const mintOrder = createMintOrder({
+            owner: user.id,
+            internalId: allocated.identifier,
+            availableUms: user.ums - index * config.umsPerMwc,
+            umsAmount: config.umsPerMwc,
+            mwnAmount: 1,
+            round: nextRound,
+            requestedAt: timestamp,
+            sequence: internalMint.sequence,
+          })
+          const mintTransaction = executeMintOrder(mintOrder, nextTransactionSequence++)
+          ethereumTransactions.push({ ...mintTransaction, gatewayTransactionId: internalMint.id })
+          const internalBurn = createInternalTransaction({
+            type: 'BURN_INTERNAL', internalId: allocated.identifier, owner: user.id,
+            umsAmount: config.umsPerMwc, round: nextRound, timestamp, sequence: nextTransactionSequence++,
+          })
+          gatewayTransactions.push(internalBurn)
+          gatewayAvailableIds = releaseInternalIdentifier(gatewayAvailableIds, allocated.identifier)
+          fiatTransactions.push({
+            id: `FIAT-CREDIT-R${nextRound}-${globalThis.crypto.randomUUID()}`,
+            sequence: nextTransactionSequence++,
+            type: 'FIAT_CREDIT',
+            owner: user.id,
+            amount: config.brlPerMwc,
+            round: nextRound,
+            timestamp,
+          })
+          market.mwnEthIds.push(mintTransaction.assetId)
+        }
 
-      user.ums -= convertedUms
-      user.brl += conversionBlocks * config.brlPerMwc
-      user.mwcCreated += conversionBlocks
-      user.lastMwcCreated = conversionBlocks
-      market.mwcAvailable += conversionBlocks
-      market.mwcGenerated += conversionBlocks
-      market.brlGenerated += conversionBlocks * config.brlPerMwc
-      market.brlVolume += conversionBlocks * config.brlPerMwc
-      totals.mwcGenerated += conversionBlocks
-      totals.brlVolume += conversionBlocks * config.brlPerMwc
-      addRoundEvent(events, nextRound, 'market', 'UMS → MWN', `${user.id}: MINT executado pelo Ethereum_sim — ${convertedUms.toLocaleString('pt-BR')} UMS materializadas em ${conversionBlocks} MWN.`)
+        user.ums -= convertedUms
+        user.brl += conversionBlocks * config.brlPerMwc
+        user.mwcCreated += conversionBlocks
+        user.lastMwcCreated = conversionBlocks
+        market.mwcAvailable += conversionBlocks
+        market.mwcGenerated += conversionBlocks
+        market.brlGenerated += conversionBlocks * config.brlPerMwc
+        market.brlVolume += conversionBlocks * config.brlPerMwc
+        totals.mwcGenerated += conversionBlocks
+        totals.brlVolume += conversionBlocks * config.brlPerMwc
+        addRoundEvent(events, nextRound, 'market', 'UMS → MWN', `${user.id}: MINT executado pelo Ethereum_sim — ${convertedUms.toLocaleString('pt-BR')} UMS materializadas em ${conversionBlocks} MWN.`)
       }
     }
 
