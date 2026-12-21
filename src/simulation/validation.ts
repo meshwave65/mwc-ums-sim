@@ -38,15 +38,17 @@ export interface RealValidatorSelection {
 }
 
 /**
- * Seleciona validadores reais em ordem de fila, sem permitir autovalidação.
- * Cada posição examinada avança para o fim da fila; os selecionados também
- * retornam ao fim, preservando o rodízio entre os nós elegíveis.
+ * Seleciona validadores reais aleatoriamente entre os nós elegíveis,
+ * excluindo o solicitante e preservando o rodízio da fila.
+ * Cada nó selecionado é deslocado para o fim da fila e não pode repetir
+ * na mesma validação.
  */
 export function selectRealValidators(
   queue: string[],
   eligibleIds: string[],
   requesterId: string,
   count = 2,
+  random: () => number = () => 0,
 ): RealValidatorSelection {
   const eligible = [...new Set(eligibleIds)]
   const eligibleSet = new Set(eligible)
@@ -55,14 +57,25 @@ export function selectRealValidators(
     ...eligible.filter((id) => !queue.includes(id)),
   ]
   const nextQueue = [...normalizedQueue]
-  const selectedIds: string[] = []
-  let inspected = 0
+  const requesterIndex = nextQueue.indexOf(requesterId)
+  if (requesterIndex >= 0) {
+    nextQueue.splice(requesterIndex, 1)
+    nextQueue.push(requesterId)
+  }
 
-  while (nextQueue.length > 0 && inspected < normalizedQueue.length && selectedIds.length < count) {
-    const candidate = nextQueue.shift()!
+  const selectedIds: string[] = []
+  const selectionCount = Math.max(0, Math.floor(count))
+
+  while (selectedIds.length < selectionCount) {
+    const candidates = nextQueue.filter((id) => id !== requesterId)
+    if (candidates.length === 0) break
+
+    const sample = Math.max(0, Math.min(0.999999999999, random()))
+    const candidate = candidates[Math.floor(sample * candidates.length)]
+    const candidateIndex = nextQueue.indexOf(candidate)
+    nextQueue.splice(candidateIndex, 1)
     nextQueue.push(candidate)
-    inspected += 1
-    if (candidate !== requesterId) selectedIds.push(candidate)
+    selectedIds.push(candidate)
   }
 
   return { selectedIds, queue: nextQueue }
