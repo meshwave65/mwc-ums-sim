@@ -19,10 +19,6 @@ function table(headers: string[], rows: unknown[][]): string {
     : `<tr><td colspan="${headers.length}" class="empty">Nenhum registro nesta execução.</td></tr>`}</tbody></table>`
 }
 
-function page(title: string, content: string): string {
-  return `<section class="page"><h2>${escapeHtml(title)}</h2>${content}</section>`
-}
-
 function executive(report: FinalReport): string {
   const maxUms = Math.max(1, ...report.users.map((user) => user.ums))
   const kpis: Array<[string, string]> = [
