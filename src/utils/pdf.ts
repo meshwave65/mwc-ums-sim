@@ -19,34 +19,43 @@ function table(headers: string[], rows: unknown[][]): string {
     : `<tr><td colspan="${headers.length}" class="empty">Nenhum registro nesta execução.</td></tr>`}</tbody></table>`
 }
 
-function executive(report: FinalReport): string {
-  const maxUms = Math.max(1, ...report.users.map((user) => user.ums))
-  const kpis: Array<[string, string]> = [
-    ['Rodadas', number(report.round)],
-    ['Serviços executados', number(report.totals.servicesExecuted)],
-    ['Serviços não atendidos', number(report.totals.servicesUnmet)],
-    ['UMS reconhecidas', number(report.totals.umsGenerated)],
-    ['UMS rejeitadas', number(report.totals.umsRejected)],
-    ['MWN geradas', number(report.market.mwcGenerated)],
-    ['MWN disponíveis', number(report.market.mwcAvailable)],
-    ['MWN reconvertidas', number(report.market.mwcReconverted)],
-    ['Operações de reconversão', number(report.market.reconversionCount)],
-    ['Volume FIAT', brl(report.market.brlVolume)],
-  ]
-  const bars = report.users.map((user) => `<div class="bar-row"><span>${escapeHtml(user.id)}</span><div class="bar"><i style="width:${Math.max(0, user.ums / maxUms * 100)}%"></i></div><b>${number(user.ums)} UMS</b></div>`).join('')
-  const users = report.users.map((user) => [
-    user.id, user.status, number(user.ums), brl(user.brl), number(user.generated), number(user.used),
-    number(user.servicesExecuted), number(user.servicesUnmet), number(user.mwcCreated), number(user.mwcUsed),
-  ])
-  const content = `
-    <div class="kpis">${kpis.map(([label, value]) => `<div class="kpi"><span>${escapeHtml(label)}</span><strong>${escapeHtml(value)}</strong></div>`).join('')}</div>
-    <h3>Síntese da execução</h3><ul class="narrative">${report.narrative.map((item) => `<li>${escapeHtml(item)}</li>`).join('')}</ul>
-    <h3>Saldo final de UMS por participante</h3><div class="bars">${bars}</div>
-    <h3>Fechamento por participante</h3>${table(['Usuário','Situação','UMS final','FIAT','UMS reconhecidas','UMS utilizadas','Serviços executados','Não atendidos','MWN criadas','MWN usadas'], users)}
-    <p class="notice">Referências econômicas configuradas: ${number(report.config.umsPerMwc)} UMS = 1 MWN; referência FIAT de ${brl(report.config.brlPerMwc)} por MWN. Valores e ativos são representações do protótipo.</p>`
-  return content
+function svgBars(title: string, rows: Array<{label:string;value:number;color?:string}>, unit: string): string {
+  const max = Math.max(1, ...rows.map(row => row.value))
+  const bars = rows.map((row, i) => { const y = 30 + i * 30; const w = row.value / max * 450; return '<text x="4" y="' + (y+13) + '" class="bar-label">' + escapeHtml(row.label) + '</text><rect x="125" y="' + y + '" width="450" height="18" rx="4" fill="#edf2f6"/><rect x="125" y="' + y + '" width="' + w + '" height="18" rx="4" fill="' + (row.color || '#1685a5') + '"/><text x="585" y="' + (y+13) + '" class="bar-value">' + number(row.value) + ' ' + escapeHtml(unit) + '</text>' }).join('')
+  return '<figure><figcaption>' + escapeHtml(title) + '</figcaption><svg viewBox="0 0 700 ' + Math.max(80, rows.length*30+40) + '" role="img" aria-label="' + escapeHtml(title) + '">' + bars + '</svg></figure>'
 }
 
+function svgLine(title: string, values: number[], unit: string, round: number): string {
+  const max = Math.max(1, ...values)
+  const pts = values.map((v,i) => (58 + (values.length < 2 ? 0 : i*620/(values.length-1))) + ',' + (18 + 160 - v/max*160)).join(' ')
+  return '<figure><figcaption>' + escapeHtml(title) + '</figcaption><svg viewBox="0 0 710 220" role="img" aria-label="' + escapeHtml(title) + '"><g class="grid"><line x1="58" y1="18" x2="678" y2="18"/><line x1="58" y1="98" x2="678" y2="98"/><line x1="58" y1="178" x2="678" y2="178"/></g><text x="4" y="23" class="axis-label">' + number(max) + ' ' + escapeHtml(unit) + '</text><text x="4" y="103" class="axis-label">' + number(max/2) + '</text><polyline points="' + pts + '" fill="none" stroke="#087fa7" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><text x="58" y="207" class="axis-label">Rodada 1</text><text x="678" y="207" text-anchor="end" class="axis-label">Rodada ' + number(round) + '</text></svg></figure>'
+}
+
+function executive(report: FinalReport): string {
+  const history = report.history ?? []
+  const cumulative = history.map(item => item.totals.umsGenerated)
+  const users = report.users.map(user => [user.id, number(user.ums), brl(user.brl), number(user.mwcCreated), user.status])
+  const bars = report.users.map(user => ({label:user.id,value:user.ums,color:user.status === 'SUPERÁVIT' ? '#199b72' : user.status === 'DÉFICIT' ? '#d65c5c' : '#1685a5'}))
+  const generated = report.users.map(user => ({label:user.id,value:user.generated,color:'#1685a5'}))
+  const used = report.users.map(user => ({label:user.id,value:user.used,color:'#e19a36'}))
+  const profiles = report.users.map(user => ({label:user.id,value:user.roundProfile,color:'#5a83b8'}))
+  const gateway = report.gatewayTransactions
+  const mints = gateway.filter(tx => tx.type === 'MINT_INTERNAL')
+  const burns = gateway.filter(tx => tx.type === 'BURN_INTERNAL')
+  const serviceRate = report.totals.servicesRequested ? report.totals.servicesExecuted / report.totals.servicesRequested * 100 : 0
+  const page = (content:string) => '<section class="page">' + content + '</section>'
+  const kpis = [['Serviços executados',number(report.totals.servicesExecuted)],['Taxa de atendimento',serviceRate.toLocaleString('pt-BR',{maximumFractionDigits:2}) + '%'],['UMS reconhecidas',number(report.totals.umsGenerated)],['Integridade MWBlockchain',report.mwBlockchain.valid?'VALID':'INVALID']]
+  return [
+    page('<div class="cover-page"><div class="brand-lockup"><svg viewBox="0 0 620 150" role="img" aria-label="NECO"><defs><linearGradient id="ng" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0879d2"/><stop offset=".52" stop-color="#00b7c4"/><stop offset="1" stop-color="#50d342"/></linearGradient></defs><circle cx="72" cy="74" r="63" fill="url(#ng)"/><path d="M15 48 C55 18 89 20 128 42 C96 58 62 63 17 88 C45 109 83 106 129 83 M17 108 C52 81 92 78 132 101" fill="none" stroke="white" stroke-width="8"/><text x="160" y="105" font-family="Arial" font-size="112" font-weight="700" fill="#073c7d">NECO</text></svg></div><div class="cover-rule"></div><p class="eyebrow">MWN / UMS SIMULATOR</p><h1>Relatório Executivo</h1><h2>Simulação MWN / UMS</h2><p class="cover-id">' + escapeHtml(report.simulationId) + '</p><p>Rodada final: <b>' + number(report.round) + '</b> · Execução: ' + escapeHtml(date(report.finishedAt)) + '</p><div class="cover-summary"><b>VISÃO GERAL</b><p>A simulação processou ' + number(report.totals.servicesRequested) + ' serviços solicitados, executou ' + number(report.totals.servicesExecuted) + ', reconheceu ' + number(report.totals.umsGenerated) + ' UMS por PoUW e registrou integridade ' + (report.mwBlockchain.valid?'válida':'não validada') + ' na MWBlockchain.</p></div><div class="cover-footer">BE THE NETWORK · www.neco.net.br</div></div>'),
+    page('<h2>Sumário</h2><ol class="toc"><li>1 · Sumário executivo <b>3</b></li><li>2 · Indicadores operacionais <b>3–4</b></li><li>3 · Distribuição entre usuários <b>5</b></li><li>4 · Gateway e carteira interna MWN_int <b>6</b></li><li>5 · MWBlockchain e integridade <b>7</b></li><li>6 · Auditoria e parâmetros de referência <b>8</b></li></ol><p class="toc-note">Relatório gerado automaticamente a partir dos registros da simulação. Todos os valores compartilham o mesmo simulation_id.</p>'),
+    page('<h2>1 · Sumário executivo</h2><p class="lead">A execução observou <b>' + number(report.totals.servicesRequested) + ' serviços solicitados</b>, com taxa de atendimento de <b>' + serviceRate.toLocaleString('pt-BR',{maximumFractionDigits:2}) + '%</b>. Foram reconhecidas <b>' + number(report.totals.umsGenerated) + ' UMS</b> após PoUW e ' + number(report.totals.umsRejected) + ' UMS foram rejeitadas.</p><div class="kpis">' + kpis.map(([k,v])=>'<div class="kpi"><span>'+k+'</span><b>'+v+'</b></div>').join('') + '</div><h2>2 · Indicadores operacionais</h2><h3>2.1 Atendimento da demanda</h3>' + table(['Indicador','Resultado','Leitura'],[['Serviços solicitados',number(report.totals.servicesRequested),'Demanda total observada'],['Serviços executados',number(report.totals.servicesExecuted),report.totals.servicesUnmet===0?'Atendimento integral':'Atendimento parcial'],['Serviços não atendidos',number(report.totals.servicesUnmet),'Demanda sem atendimento'],['UMS reconhecidas',number(report.totals.umsGenerated),'Produção reconhecida após PoUW'],['UMS rejeitadas',number(report.totals.umsRejected),'Registros rejeitados pelo mecanismo']]) + '<p class="interpretation">' + (report.totals.servicesUnmet===0?'Não houve perda operacional por falta de atendimento nesta execução.':number(report.totals.servicesUnmet)+' solicitações permaneceram sem atendimento.') + '</p>'),
+    page('<h2>2.2 Produção, uso e conversão</h2>' + svgLine('Figura 1 · Evolução acumulada das UMS reconhecidas',cumulative,'UMS',report.round) + '<div class="two-col"><div><h3>Produção e utilização</h3>' + table(['Indicador','UMS'],[['Reconhecidas',number(report.totals.umsGenerated)],['Utilizadas em serviços',number(report.totals.umsUsed)],['Rejeitadas',number(report.totals.umsRejected)]]) + '</div><div><h3>Balanço econômico</h3>' + table(['Indicador','Resultado'],[['MWN geradas',number(report.market.mwcGenerated)],['MWN disponíveis',number(report.market.mwcAvailable)],['MWN reconvertidas',number(report.market.mwcReconverted)],['Operações de reconversão',number(report.market.reconversionCount)],['Volume FIAT',brl(report.market.brlVolume)]]) + '</div></div><h3>Figura 2 · Destino das MWN geradas</h3>' + table(['Destino','Quantidade'],[['Disponíveis',number(report.market.mwcAvailable)],['Reconvertidas',number(report.market.mwcReconverted)]]) + '<p class="note">Referência configurada: '+number(report.config.umsPerMwc)+' UMS = 1 MWN; referência FIAT de '+brl(report.config.brlPerMwc)+' por MWN. Não representa garantia de preço externo.</p>'),
+    page('<h2>3 · Distribuição entre usuários</h2><h3>3.1 Saldo final de UMS</h3>' + svgBars('Figura 3 · Saldo final de UMS por usuário',bars,'UMS') + '<h3>3.2 Produção e consumo</h3>' + svgBars('Figura 4 · UMS reconhecidas por participante',generated,'UMS') + svgBars('Figura 5 · UMS utilizadas por participante',used,'UMS') + '<h3>3.3 Perfil final</h3>' + svgBars('Figura 6 · Perfil final por participante',profiles,'pontos') + '<p class="small-note">O perfil corresponde ao campo roundProfile registrado no fechamento, não é inferido a partir do saldo de UMS.</p>' + table(['Usuário','UMS finais','FIAT (R$)','MWN criadas','Situação'],users)),
+    page('<h2>4 · Gateway e carteira interna MWN_int</h2><p class="lead">O Gateway registrou <b>'+number(gateway.length)+' eventos</b>, sendo '+number(mints.length)+' operações MINT interno e '+number(burns.length)+' BURNs internos/liberações.</p>' + table(['Controle','Quantidade'],[['Total de registros',number(gateway.length)],['MINTs internos',number(mints.length)],['BURNs internos / liberações',number(burns.length)],['IDs distintos criados',number(new Set(mints.map(tx=>tx.internalId)).size)],['MINTs com ID novo',number(mints.filter(tx=>!tx.identifierReused).length)],['MINTs com ID reaproveitado',number(mints.filter(tx=>tx.identifierReused).length)],['Movimentações FIAT',number(report.fiatTransactions.length)]]) + '<h3>Reconversão</h3><p>'+number(report.market.reconversionCount)+' operações de reconversão foram registradas, consumindo '+number(report.market.mwcReconverted)+' MWN.</p>' + table(['Indicador','Valor'],[['MWN geradas',number(report.market.mwcGenerated)],['MWN reconvertidas',number(report.market.mwcReconverted)],['Saldo disponível',number(report.market.mwcAvailable)],['FIAT gerado',brl(report.market.brlGenerated)],['FIAT reconvertido',brl(report.market.brlReconverted)]])),
+    page('<h2>5 · MWBlockchain e integridade</h2><p class="lead">A cadeia simulada <b>'+escapeHtml(report.mwBlockchain.chainId)+'</b> contém '+number(report.mwBlockchain.blocks.length)+' blocos e '+number(report.mwBlockchain.transactionCount)+' transações. Estado: <b class="'+(report.mwBlockchain.valid?'valid':'invalid')+'">'+(report.mwBlockchain.valid?'VALID':'INVALID')+'</b>.</p>' + table(['Componente','Valor','Estado','Observação'],[['CHAIN_ID',report.mwBlockchain.chainId,report.mwBlockchain.valid?'VALID':'INVALID','Identificação da cadeia'],['Validação',report.mwBlockchain.validationMessage,report.mwBlockchain.valid?'VALID':'INVALID','Resultado retornado pelo validador'],['Ethereum_sim',report.ethereumChain.chainId,report.ethereumChain.valid?'VALID':'INVALID',report.ethereumChain.validationMessage],['Transações Ethereum_sim',number(report.ethereumChain.transactionCount),'REGISTRADAS','Operações incluídas na cadeia simulada']]) + '<p class="note">VALID descreve exclusivamente o resultado das rotinas executadas pelo simulador. Não representa auditoria independente nem consenso de rede pública.</p>'),
+    page('<h2>6 · Auditoria e parâmetros de referência</h2><h3>6.1 Escopo e identidade</h3>' + table(['Item','Referência'],[['ID da simulação',report.simulationId],['Início',date(report.startedAt)],['Encerramento',date(report.finishedAt)],['Relatório gerado',date(report.generatedAt)],['Rodadas observadas',number(report.round)],['Conversão',number(report.config.umsPerMwc)+' UMS = 1 MWN'],['Referência FIAT',brl(report.config.brlPerMwc)+' por MWN'],['Taxa de validação',String(report.config.validationRate)],['Semente',report.config.seed]]) + '<h3>6.2 Considerações finais</h3><p>O resultado deve ser interpretado em três dimensões complementares: atendimento agregado da demanda, distribuição individual dos saldos e rastreabilidade das operações. Os indicadores são derivados dos registros efetivos da execução e não substituem o anexo técnico.</p><p class="interpretation">'+report.narrative.map(escapeHtml).join(' ')+'</p><div class="closing">NECO · BE THE NETWORK</div>')
+  ].join('')
+}
 function technical(report: FinalReport): string {
   const validations = report.validationRecords ?? []
   const votes = validations.flatMap((record) => (record.votes ?? []).map((vote) => [
@@ -111,35 +120,11 @@ export function buildReportHtml(report: FinalReport, kind: ReportKind): string {
   const title = kind === 'executive' ? 'Relatório Executivo' : 'Anexo Técnico'
   const body = kind === 'executive' ? executive(report) : technical(report)
   const orientation = kind === 'executive' ? 'portrait' : 'landscape'
-  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${title} — ${escapeHtml(report.simulationId)}</title>
-  <style>
-    @page{size:A4 ${orientation};margin:14mm 12mm 16mm}
-    *{box-sizing:border-box}body{font:10px/1.45 Arial,Helvetica,sans-serif;color:#182334;margin:0}
-    .cover{border-bottom:3px solid #147fa3;padding:0 0 14px;margin-bottom:18px}
-    .brand{font-size:10px;letter-spacing:2px;color:#147fa3;font-weight:bold;text-transform:uppercase}
-    h1{font-size:25px;margin:8px 0 4px;color:#10243a}h2{font-size:18px;margin:0 0 12px;color:#10243a}
-    h3{font-size:12px;margin:18px 0 7px;padding-bottom:4px;border-bottom:1px solid #d7e0e8;color:#12617d}
-    .meta{color:#536477;font-size:9px}.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:7px;margin:14px 0}
-    .kpi{border:1px solid #d8e1e9;border-radius:5px;padding:8px;min-height:49px}.kpi span{display:block;color:#5d6b7a;font-size:8px}.kpi strong{display:block;font-size:14px;margin-top:4px;color:#10243a}
-    table{border-collapse:collapse;width:100%;font-size:8px;margin:6px 0 14px;table-layout:auto}
-    thead{display:table-header-group}tr{break-inside:avoid;page-break-inside:avoid}
-    th{background:#eaf1f5;color:#16364b;text-align:left;font-weight:bold}
-    th,td{border:1px solid #d7e0e8;padding:4px 5px;vertical-align:top;overflow-wrap:anywhere}
-    .empty{text-align:center;color:#667788;padding:12px}.narrative{padding-left:18px}.narrative li{margin:5px 0}
-    .bars{margin:8px 0 15px}.bar-row{display:grid;grid-template-columns:65px 1fr 95px;gap:8px;align-items:center;margin:5px 0;font-size:9px}
-    .bar{height:9px;background:#e7edf2;border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;background:#1685a5}
-    .notice{border-left:3px solid #d49a37;padding:8px;background:#fbf6ea;color:#5e4b2c;margin-top:14px}
-    .integrity{font-size:9px;color:#42566a;margin:3px 0 8px}.page{break-before:page;page-break-before:always}
-    footer{position:fixed;bottom:-10mm;left:0;right:0;border-top:1px solid #d7e0e8;padding-top:4px;color:#718092;font-size:8px}
-    @media screen{body{max-width:1100px;margin:24px auto;padding:20px}.page{margin-top:28px}}
-  </style></head><body>
-  <header class="cover"><div class="brand">NECO · MWN / UMS Simulator</div><h1>${title}</h1>
-  <div class="meta">Simulação: ${escapeHtml(report.simulationId)} · Rodada final: ${number(report.round)}<br>
-  Início: ${escapeHtml(date(report.startedAt))} · Relatório gerado: ${escapeHtml(date(report.generatedAt))}</div></header>
-  ${body}<footer>NECO · MWN / UMS Simulator · ${escapeHtml(report.simulationId)} · Documento gerado automaticamente a partir dos registros da simulação</footer>
-  <script>window.addEventListener('load',()=>{window.focus();window.print()})</script></body></html>`
+  return '<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>' + title + ' — ' + escapeHtml(report.simulationId) + '</title>' +
+  '<style>@page{size:A4 ' + orientation + ';margin:13mm 13mm 17mm}*{box-sizing:border-box}body{font:9.5px/1.48 Arial,Helvetica,sans-serif;color:#182334;margin:0}h1{font-size:29px;color:#103b72}h2{font-size:18px;color:#103b72;border-bottom:2px solid #11a6ad;padding-bottom:7px}h3{font-size:12px;color:#12617d;margin:16px 0 7px}.page{break-before:page;page-break-before:always;min-height:255mm;position:relative}.cover-page{min-height:255mm;display:flex;flex-direction:column;justify-content:center}.brand-lockup{max-width:490px;margin:0 auto 34px}.brand-lockup svg{width:100%}.cover-rule{height:5px;background:linear-gradient(90deg,#0879d2,#00b7c4,#50d342);margin-bottom:25px}.eyebrow{letter-spacing:2px;color:#1685a5;font-weight:bold}.cover-id{font-family:monospace;color:#536477}.cover-summary{margin-top:45px;padding:18px;background:#f1f7fa;border-left:4px solid #1389a7}.cover-footer{position:absolute;bottom:4mm;text-align:center;width:100%;color:#0a477c;font-weight:bold;letter-spacing:2px}.toc{list-style:none;padding:0}.toc li{display:flex;justify-content:space-between;border-bottom:1px dotted #b8c6d1;padding:12px}.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:16px 0}.kpi{border:1px solid #d8e1e9;padding:10px;min-height:58px}.kpi span{display:block;color:#5d6b7a;font-size:8px}.kpi b{font-size:14px}table{border-collapse:collapse;width:100%;font-size:8.5px;margin:7px 0 15px}thead{display:table-header-group}tr{break-inside:avoid}th{background:#eaf1f5;color:#16364b;text-align:left}th,td{border:1px solid #d7e0e8;padding:5px;vertical-align:top;overflow-wrap:anywhere}figure{margin:12px 0 17px;padding:10px;border:1px solid #e0e7ed;break-inside:avoid}figcaption{font-weight:bold;color:#27465d;margin-bottom:8px}figure svg{width:100%;height:auto;max-height:260px}.grid line{stroke:#e5ebf0}.axis-label{font-size:10px;fill:#6a7b8c}.bar-label{font-size:11px;fill:#30485c}.bar-value{font-size:10px;fill:#30485c}.two-col{display:grid;grid-template-columns:1fr 1fr;gap:16px}.lead{font-size:12px;line-height:1.6}.interpretation,.note{padding:10px;background:#f5f8fa;border-left:3px solid #1685a5}.small-note{font-size:8px;color:#69798a}.valid{color:#13845e}.invalid{color:#c43c3c}.closing{text-align:center;margin-top:38px;padding:25px;color:#0a477c;font-weight:bold;letter-spacing:3px}footer{position:fixed;bottom:-11mm;left:0;right:0;border-top:1px solid #d7e0e8;padding-top:4px;color:#718092;font-size:8px;text-align:center}@media screen{body{max-width:1100px;margin:24px auto;padding:20px;background:#f1f4f7}.page{background:white;padding:18mm 15mm;margin:20px auto;box-shadow:0 2px 12px #0001;min-height:297mm}}</style></head><body>' +
+  (kind === 'technical' ? '<header><p class="eyebrow">NECO · MWN / UMS SIMULATOR</p><h1>' + title + '</h1><div>Simulação: ' + escapeHtml(report.simulationId) + ' · Rodada final: ' + number(report.round) + '</div></header>' : '') + body +
+  '<footer>NECO · Relatório de simulação MWN / UMS · ' + escapeHtml(report.simulationId) + '</footer><script>window.addEventListener("load",()=>{window.focus();window.print()})</script></body></html>'
 }
-
 export function printReportPdf(report: FinalReport, kind: ReportKind): void {
   const printWindow = window.open('', '_blank')
   if (!printWindow) {
