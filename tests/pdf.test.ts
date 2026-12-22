@@ -26,6 +26,16 @@ describe('documentos PDF nativos', () => {
     expect((html.match(/class="page"/g) ?? []).length).toBe(8)
   })
 
+  it('usa concordância singular quando apenas um usuário recorre ao mercado externo', () => {
+    const state = runRounds(10, config)
+    state.users.forEach((user, index) => { user.mwcUsed = index === 0 ? 1 : 0 })
+    state.market.reconversionCount = 1
+    state.market.mwcReconverted = 1
+    const narrative = createFinalReport(state, config).narrative.join(' ')
+    expect(narrative).toContain('1 usuário recorreu ao mercado externo')
+    expect(narrative).not.toContain('1 usuários')
+  })
+
   it('monta o anexo técnico com validações, transações, blocos e eventos', () => {
     const html = buildReportHtml(report, 'technical')
     expect(html).toContain('Anexo Técnico')
