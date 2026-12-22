@@ -16,7 +16,6 @@ describe('documentos PDF nativos', () => {
     expect(html).toContain('Serviços executados')
     expect(html).toContain('Figura 1 · Evolução acumulada das UMS reconhecidas')
     expect(html).toContain('BE THE NETWORK')
-    expect(html).not.toMatch(/\\b1 usuários\\b/)
     expect(html).toContain('await logo.decode()')
     expect(html).toContain('footer{position:static')
     expect(html).not.toContain('footer{position:fixed')
@@ -25,6 +24,16 @@ describe('documentos PDF nativos', () => {
     expect(html).toContain('class="donut-figure"')
     expect(html).toContain('Reconvertidas')
     expect((html.match(/class="page"/g) ?? []).length).toBe(8)
+  })
+
+  it('usa concordância singular quando apenas um usuário recorre ao mercado externo', () => {
+    const state = runRounds(10, config)
+    state.users.forEach((user, index) => { user.mwcUsed = index === 0 ? 1 : 0 })
+    state.market.reconversionCount = 1
+    state.market.mwcReconverted = 1
+    const narrative = createFinalReport(state, config).narrative.join(' ')
+    expect(narrative).toContain('1 usuário recorreu ao mercado externo')
+    expect(narrative).not.toContain('1 usuários')
   })
 
   it('monta o anexo técnico com validações, transações, blocos e eventos', () => {
