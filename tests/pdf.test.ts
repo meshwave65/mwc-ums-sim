@@ -19,7 +19,7 @@ describe('documentos PDF nativos', () => {
     expect(html).toContain('await logo.decode()')
     expect(html).toContain('footer{position:static')
     expect(html).not.toContain('footer{position:fixed')
-    expect(html).toContain('https://github.com/meshwave65/newsite/blob/main/src/assets/neco_logo.png?raw=true')
+    expect(html).toContain('/assets/neco_logo.png')
     expect(html).toContain('Figura 2 · Destino das MWN geradas')
     expect(html).toContain('class="donut-figure"')
     expect(html).toContain('Reconvertidas')
