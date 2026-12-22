@@ -16,6 +16,7 @@ describe('documentos PDF nativos', () => {
     expect(html).toContain('Serviços executados')
     expect(html).toContain('Figura 1 · Evolução acumulada das UMS reconhecidas')
     expect(html).toContain('BE THE NETWORK')
+    expect(html).not.toMatch(/\\b1 usuários\\b/)
     expect(html).toContain('await logo.decode()')
     expect(html).toContain('footer{position:static')
     expect(html).not.toContain('footer{position:fixed')
